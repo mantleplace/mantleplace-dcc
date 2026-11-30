@@ -53,6 +53,8 @@ The second major of the semver era. It removes, moves and renames files and mani
 
 **Added after the freeze, before the schema is served: railways** (additive). `Basemap/Railways.gpkg` and `Basemap/Railways.dxf` join the tree, which now holds seventy-one files ([`format.md`](format.md) §1, §6): the railway centrelines, with their class and name, from the same Overture transportation segments as `Roads` and an ODbL database like them, held only where the AOI has rail and otherwise listed as not held. The `vector.layers` vocabulary gains `rail` ([`format-2.md`](format-2.md) §6.3), and the corpus carries it in `manifest.vectorLayerVocabulary`; the `road` layer still holds road segments only. A reader that finds files by their catalog names and ignores a layer name it does not know (`manifest.vectorLayerUnknownName`) needs no change; `mpb validate` admits the pair, and the full-bundle cases (`bundle.v3Full*`, and the reader cases built on them) hold it.
 
+**Added after the freeze, before the schema is served: the COLLADA site scene** (additive). `Site/Site.dae` joins the tree, which now holds seventy-two files ([`format.md`](format.md) §1, §6): the site as a COLLADA scene, host-ready and built at each level like `Site/Site.usdz`, for hosts that read COLLADA and not glTF or USD. `mpb validate` admits it, and the corpus carries it in `bundle.v3SiteCollada`.
+
 ### 2.2.0 — where a heightmap sits on the shared vertical ladder (additive minor; published and frozen)
 
 Two optional members are added to the 16-bit grayscale `value_mapping` of a file entry, a MINOR under

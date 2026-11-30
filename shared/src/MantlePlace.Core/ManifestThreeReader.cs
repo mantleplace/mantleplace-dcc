@@ -53,7 +53,7 @@ internal static class ManifestThreeReader
         new(["tif", "gpkg", "dxf", "landxml", "ifc"], StringComparer.OrdinalIgnoreCase);
 
     private static readonly HashSet<string> HostReady =
-        new(["glb", "usdz", "obj", "png", "csv"], StringComparer.OrdinalIgnoreCase);
+        new(["glb", "usdz", "dae", "obj", "png", "csv"], StringComparer.OrdinalIgnoreCase);
 
     internal static BundleManifest Read(string jsonText, BundleEntryIndex entries)
     {

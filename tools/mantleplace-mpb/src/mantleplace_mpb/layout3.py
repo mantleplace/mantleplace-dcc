@@ -38,7 +38,7 @@ TREE = frozenset(
     + [f"Basemap/{n}.{e}" for n in ("Buildings", "Roads", "Pavement", "Railways", "Water", "Landuse")
        for e in ("gpkg", "dxf")]
     + [f"Records/{n}.{e}" for n in _RECORDS for e in ("gpkg", "dxf")]
-    + ["Site/Site.usdz", "Site/Site.ifc", "Site/Site.dxf"])
+    + ["Site/Site.usdz", "Site/Site.ifc", "Site/Site.dxf", "Site/Site.dae"])
 
 NO_COUNT = frozenset({"Readme.md", MANIFEST_PATH_3, "Elevation/Terrain.mtl"})
 
