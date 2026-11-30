@@ -2608,6 +2608,17 @@
       }
     },
     {
+      "id": "bundle.v3SiteCollada",
+      "group": "bundle",
+      "file": "bundle/v3-site-collada.json",
+      "expect": "accept",
+      "stagedSchema": true,
+      "reason": "A 3.0 bundle that carries the COLLADA site scene, `Site/Site.dae`, which the file table lists (format.md §6): the validator admits it and raises no `tree.file-unknown`. 3.0.0 is staged, served and not yet in the freeze ledger, so the case is held to the served schema (`stagedSchema`).",
+      "expectations": {
+        "hashesVerified": 71
+      }
+    },
+    {
       "id": "bundle.v3MedWithoutRecords",
       "group": "bundle",
       "file": "bundle/v3-med-without-records.json",

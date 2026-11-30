@@ -16,7 +16,7 @@ _NOT_POINTER_BLOCKS = frozenset({"completeness", "files", "view", "bundle", "pla
                                  "file_entries"})
 
 RASTER = frozenset({"tif", "tiff", "png", "jpg", "jpeg", "webp", "jp2"})
-MESH = frozenset({"glb", "gltf", "obj", "usd", "usda", "usdc", "usdz", "fbx", "ifc", "stl", "ply",
+MESH = frozenset({"glb", "gltf", "obj", "usd", "usda", "usdc", "usdz", "dae", "fbx", "ifc", "stl", "ply",
                   "terrain"})
 RENDERED = frozenset({"pdf", "svg"})
 SIDECARS = frozenset({"mtl", "pgw", "tfw", "jgw", "pngw", "wld", "prj", "ovr", "aux"})
