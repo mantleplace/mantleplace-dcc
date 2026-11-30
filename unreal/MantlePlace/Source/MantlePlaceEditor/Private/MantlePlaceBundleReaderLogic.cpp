@@ -569,7 +569,7 @@ FMantlePlaceBundleRead FMantlePlaceBundleReaderLogic::Read(const TArray<FString>
 EMantlePlaceBundleFamily FMantlePlaceBundleReaderLogic::FamilyOfExtension(const FString& Path)
 {
 	static const TSet<FString> Georeferenced = { TEXT("tif"), TEXT("gpkg"), TEXT("dxf"), TEXT("landxml"), TEXT("ifc") };
-	static const TSet<FString> HostReady = { TEXT("glb"), TEXT("usdz"), TEXT("obj"), TEXT("png"), TEXT("csv") };
+	static const TSet<FString> HostReady = { TEXT("glb"), TEXT("usdz"), TEXT("dae"), TEXT("obj"), TEXT("png"), TEXT("csv") };
 	const FString Extension = ExtensionOf(Path);
 	if (Extension.IsEmpty())
 	{

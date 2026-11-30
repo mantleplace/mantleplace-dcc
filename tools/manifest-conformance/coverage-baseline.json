@@ -585,6 +585,11 @@
       "revit",
       "unreal"
     ],
+    "reader.v3SiteCollada": [
+      "autocad",
+      "revit",
+      "unreal"
+    ],
     "vault.download.missingUrl": [
       "autocad",
       "revit",

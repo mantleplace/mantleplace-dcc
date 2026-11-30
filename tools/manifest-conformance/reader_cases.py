@@ -20,7 +20,7 @@ WHY = ("not-held", "file-missing")
 REFUSALS = ("major-ahead", "unreadable")
 FRAME_OF = {"georeferenced": "order", "host-ready": "site"}
 _GEOREFERENCED = frozenset({"tif", "gpkg", "dxf", "landxml", "ifc"})
-_HOST_READY = frozenset({"glb", "usdz", "obj", "png", "csv"})
+_HOST_READY = frozenset({"glb", "usdz", "dae", "obj", "png", "csv"})
 _FAMILY_OF_MODE = {"absolute": "georeferenced", "offset": "host-ready"}
 
 _RESULT_KEYS = ("outcome", "major", "version", "manifestPath", "level", "refusal", "files", "skipped")

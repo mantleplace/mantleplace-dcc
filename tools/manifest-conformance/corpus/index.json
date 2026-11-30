@@ -2948,6 +2948,13 @@
       "reason": "What a reader finds in the Max download of a 3.0 bundle: every file of the file table, found by its catalog name, with its family, its frame and the count the catalog states. The answer every reader of 3.x gives, in one language-neutral place, so three readers do not each read 3.0 a little differently."
     },
     {
+      "id": "reader.v3SiteCollada",
+      "group": "reader",
+      "file": "reader/v3-site-collada.json",
+      "expect": "accept",
+      "reason": "What a reader finds in a 3.0 bundle that carries the COLLADA site scene: `Site/Site.dae` is a host-ready file (format.md §4), found by its catalog name with the count the catalog states."
+    },
+    {
       "id": "reader.v3FullMed",
       "group": "reader",
       "file": "reader/v3-full-med.json",
