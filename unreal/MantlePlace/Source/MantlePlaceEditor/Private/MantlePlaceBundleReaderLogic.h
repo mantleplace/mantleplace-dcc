@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "MantlePlaceVaultTypes.h"
 #include "Templates/Function.h"
 
 class FJsonObject;
@@ -78,7 +79,7 @@ struct FMantlePlaceBundleRead
 
 struct FMantlePlaceBundleReaderLogic
 {
-	static constexpr int32 NewestMajor = 3;
+	static constexpr int32 NewestMajor = MantlePlaceNewestReadableManifestMajor;
 
 	static const TCHAR* ManifestPath3() { return TEXT("Manifest.json"); }
 	static const TCHAR* ManifestPath2() { return TEXT("Metadata/manifest.json"); }
