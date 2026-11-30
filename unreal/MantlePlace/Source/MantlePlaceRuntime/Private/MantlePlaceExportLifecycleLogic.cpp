@@ -13,16 +13,16 @@
 
 namespace
 {
-	using EStatus = EMantlePlaceExportStatus;
-	using FTransition = FMantlePlaceExportTransition;
+	using ELcStatus = EMantlePlaceExportStatus;
+	using FLcTransition = FMantlePlaceExportTransition;
 
-	bool ParseObject(const FString& Text, TSharedPtr<FJsonObject>& OutObject)
+	bool LcParseObject(const FString& Text, TSharedPtr<FJsonObject>& OutObject)
 	{
 		const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Text);
 		return FJsonSerializer::Deserialize(Reader, OutObject) && OutObject.IsValid();
 	}
 
-	FString Str(const TSharedPtr<FJsonObject>& Object, const TCHAR* Name)
+	FString LcStr(const TSharedPtr<FJsonObject>& Object, const TCHAR* Name)
 	{
 		FString Value;
 		if (Object.IsValid())
@@ -32,25 +32,25 @@ namespace
 		return Value;
 	}
 
-	FString Either(const TSharedPtr<FJsonObject>& Root, const TCHAR* Camel, const TCHAR* Snake)
+	FString ELcither(const TSharedPtr<FJsonObject>& Root, const TCHAR* Camel, const TCHAR* Snake)
 	{
-		const FString Value = Str(Root, Camel);
-		return Value.IsEmpty() ? Str(Root, Snake) : Value;
+		const FString Value = LcStr(Root, Camel);
+		return Value.IsEmpty() ? LcStr(Root, Snake) : Value;
 	}
 
-	TOptional<FString> Optional(const FString& Value)
+	TOptional<FString> LcOptional(const FString& Value)
 	{
 		return Value.IsEmpty() ? TOptional<FString>() : TOptional<FString>(Value);
 	}
 
-	TOptional<FString> OptionalEither(
+	TOptional<FString> LcOptionalEither(
 		const TSharedPtr<FJsonObject>& Root, const TSharedPtr<FJsonObject>& Target, const TCHAR* Nested, const TCHAR* Flat)
 	{
-		const FString Value = Str(Target, Nested);
-		return Optional(Value.IsEmpty() ? Str(Root, Flat) : Value);
+		const FString Value = LcStr(Target, Nested);
+		return LcOptional(Value.IsEmpty() ? LcStr(Root, Flat) : Value);
 	}
 
-	TOptional<int32> OptionalInt(const TSharedPtr<FJsonObject>& Root, const TCHAR* Name)
+	TOptional<int32> LcOptionalInt(const TSharedPtr<FJsonObject>& Root, const TCHAR* Name)
 	{
 		double Value = 0.0;
 		if (Root->TryGetNumberField(Name, Value))
@@ -60,21 +60,21 @@ namespace
 		return TOptional<int32>();
 	}
 
-	FString TryRead(const TSharedPtr<FJsonObject>& Root, FMantlePlaceHostExport& OutExport)
+	FString LcTryRead(const TSharedPtr<FJsonObject>& Root, FMantlePlaceHostExport& OutExport)
 	{
 		if (!Root.IsValid())
 		{
 			return TEXT("The export was not an object.");
 		}
 
-		const FString Id = Either(Root, TEXT("id"), TEXT("id"));
+		const FString Id = ELcither(Root, TEXT("id"), TEXT("id"));
 		if (Id.IsEmpty())
 		{
 			return TEXT("The export named no id.");
 		}
 
-		const FString WireStatus = Either(Root, TEXT("status"), TEXT("status"));
-		EStatus Status;
+		const FString WireStatus = ELcither(Root, TEXT("status"), TEXT("status"));
+		ELcStatus Status;
 		if (!FMantlePlaceExportStatuses::TryParse(WireStatus, Status))
 		{
 			return FString::Printf(TEXT("The export status '%s' is not one this plugin protocol defines."), *WireStatus);
@@ -89,24 +89,24 @@ namespace
 
 		FMantlePlaceHostExport Export;
 		Export.Id = Id;
-		Export.OrderId = Either(Root, TEXT("orderId"), TEXT("order_id"));
-		Export.Host = Either(Root, TEXT("host"), TEXT("host"));
-		Export.TargetConnectionId = Either(Root, TEXT("targetConnectionId"), TEXT("target_connection_id"));
-		Export.TargetDocument = OptionalEither(Root, Target, TEXT("document"), TEXT("target_document"));
-		Export.TargetMachine = OptionalEither(Root, Target, TEXT("machine"), TEXT("target_machine"));
-		Export.TargetPluginVersion = OptionalEither(Root, Target, TEXT("pluginVersion"), TEXT("target_plugin_version"));
+		Export.OrderId = ELcither(Root, TEXT("orderId"), TEXT("order_id"));
+		Export.Host = ELcither(Root, TEXT("host"), TEXT("host"));
+		Export.TargetConnectionId = ELcither(Root, TEXT("targetConnectionId"), TEXT("target_connection_id"));
+		Export.TargetDocument = LcOptionalEither(Root, Target, TEXT("document"), TEXT("target_document"));
+		Export.TargetMachine = LcOptionalEither(Root, Target, TEXT("machine"), TEXT("target_machine"));
+		Export.TargetPluginVersion = LcOptionalEither(Root, Target, TEXT("pluginVersion"), TEXT("target_plugin_version"));
 		Export.Status = Status;
-		Export.Progress = OptionalInt(Root, TEXT("progress"));
-		Export.FailureReason = Optional(Either(Root, TEXT("failureReason"), TEXT("failure_reason")));
-		Export.FailureMessage = Optional(Either(Root, TEXT("failureMessage"), TEXT("failure_message")));
-		Export.CreatedAt = Either(Root, TEXT("createdAt"), TEXT("created_at"));
-		Export.UpdatedAt = Either(Root, TEXT("updatedAt"), TEXT("updated_at"));
-		Export.EndedAt = Optional(Either(Root, TEXT("endedAt"), TEXT("ended_at")));
+		Export.Progress = LcOptionalInt(Root, TEXT("progress"));
+		Export.FailureReason = LcOptional(ELcither(Root, TEXT("failureReason"), TEXT("failure_reason")));
+		Export.FailureMessage = LcOptional(ELcither(Root, TEXT("failureMessage"), TEXT("failure_message")));
+		Export.CreatedAt = ELcither(Root, TEXT("createdAt"), TEXT("created_at"));
+		Export.UpdatedAt = ELcither(Root, TEXT("updatedAt"), TEXT("updated_at"));
+		Export.EndedAt = LcOptional(ELcither(Root, TEXT("endedAt"), TEXT("ended_at")));
 		OutExport = MoveTemp(Export);
 		return FString();
 	}
 
-	FString FromMessage(EStatus From, const FTransition& Transition, const TArray<EStatus>& Allowed)
+	FString FLcromMessage(ELcStatus From, const FLcTransition& Transition, const TArray<ELcStatus>& Allowed)
 	{
 		if (Allowed.Contains(From))
 		{
@@ -114,7 +114,7 @@ namespace
 		}
 
 		TArray<FString> Names;
-		for (const EStatus Status : Allowed)
+		for (const ELcStatus Status : Allowed)
 		{
 			Names.Add(FString::Printf(TEXT("'%s'"), FMantlePlaceExportStatuses::ToWire(Status)));
 		}
@@ -125,7 +125,7 @@ namespace
 			*FString::Join(Names, TEXT(" or ")));
 	}
 
-	bool IsReasonCode(const FString& Reason)
+	bool LcIsReasonCode(const FString& Reason)
 	{
 		if (Reason.Len() < 1 || Reason.Len() > 64)
 		{
@@ -143,27 +143,27 @@ namespace
 		return true;
 	}
 
-	FString CheckImporting(EStatus From, const FTransition& Transition)
+	FString LcCheckImporting(ELcStatus From, const FLcTransition& Transition)
 	{
-		if (From == EStatus::AwaitingOptions)
+		if (From == ELcStatus::AwaitingOptions)
 		{
 			return FString();
 		}
-		if (From != EStatus::Importing)
+		if (From != ELcStatus::Importing)
 		{
-			return FromMessage(From, Transition, {EStatus::AwaitingOptions, EStatus::Importing});
+			return FLcromMessage(From, Transition, {ELcStatus::AwaitingOptions, ELcStatus::Importing});
 		}
 		return Transition.Progress.IsSet() ? FString() : FString(TEXT("An importing report needs a progress from 0 to 100."));
 	}
 
-	FString CheckFailed(const FTransition& Transition)
+	FString LcCheckFailed(const FLcTransition& Transition)
 	{
 		const FString Reason = Transition.Reason.Get(FString());
 		if (Reason.IsEmpty())
 		{
 			return TEXT("A failure needs a reason code.");
 		}
-		if (!IsReasonCode(Reason))
+		if (!LcIsReasonCode(Reason))
 		{
 			return FString::Printf(TEXT("The reason '%s' is not a code (%s)."), *Reason, FMantlePlaceExportLifecycle::ReasonPattern());
 		}
@@ -183,21 +183,21 @@ const TCHAR* FMantlePlaceExportStatuses::ToWire(EMantlePlaceExportStatus Status)
 {
 	switch (Status)
 	{
-	case EStatus::Sent: return TEXT("sent");
-	case EStatus::Received: return TEXT("received");
-	case EStatus::WaitingForBundle: return TEXT("waiting_for_bundle");
-	case EStatus::AwaitingOptions: return TEXT("awaiting_options");
-	case EStatus::Importing: return TEXT("importing");
-	case EStatus::Imported: return TEXT("imported");
-	case EStatus::Failed: return TEXT("failed");
-	case EStatus::Cancelled: return TEXT("cancelled");
+	case ELcStatus::Sent: return TEXT("sent");
+	case ELcStatus::Received: return TEXT("received");
+	case ELcStatus::WaitingForBundle: return TEXT("waiting_for_bundle");
+	case ELcStatus::AwaitingOptions: return TEXT("awaiting_options");
+	case ELcStatus::Importing: return TEXT("importing");
+	case ELcStatus::Imported: return TEXT("imported");
+	case ELcStatus::Failed: return TEXT("failed");
+	case ELcStatus::Cancelled: return TEXT("cancelled");
 	}
 	return TEXT("");
 }
 
 bool FMantlePlaceExportStatuses::TryParse(const FString& Wire, EMantlePlaceExportStatus& OutStatus)
 {
-	for (const EStatus Candidate : All())
+	for (const ELcStatus Candidate : All())
 	{
 		if (Wire.Equals(ToWire(Candidate), ESearchCase::CaseSensitive))
 		{
@@ -210,20 +210,20 @@ bool FMantlePlaceExportStatuses::TryParse(const FString& Wire, EMantlePlaceExpor
 
 bool FMantlePlaceExportStatuses::IsTerminal(EMantlePlaceExportStatus Status)
 {
-	return Status == EStatus::Imported || Status == EStatus::Failed || Status == EStatus::Cancelled;
+	return Status == ELcStatus::Imported || Status == ELcStatus::Failed || Status == ELcStatus::Cancelled;
 }
 
 TArray<EMantlePlaceExportStatus> FMantlePlaceExportStatuses::All()
 {
 	return {
-		EStatus::Sent,
-		EStatus::Received,
-		EStatus::WaitingForBundle,
-		EStatus::AwaitingOptions,
-		EStatus::Importing,
-		EStatus::Imported,
-		EStatus::Failed,
-		EStatus::Cancelled};
+		ELcStatus::Sent,
+		ELcStatus::Received,
+		ELcStatus::WaitingForBundle,
+		ELcStatus::AwaitingOptions,
+		ELcStatus::Importing,
+		ELcStatus::Imported,
+		ELcStatus::Failed,
+		ELcStatus::Cancelled};
 }
 
 bool FMantlePlaceHostExport::IsFor(const FString& ConnectionId) const
@@ -244,11 +244,11 @@ bool FMantlePlaceHostExport::operator==(const FMantlePlaceHostExport& Other) con
 FString FMantlePlaceHostExports::TryParse(const FString& Json, FMantlePlaceHostExport& OutExport)
 {
 	TSharedPtr<FJsonObject> Root;
-	if (!ParseObject(Json, Root))
+	if (!LcParseObject(Json, Root))
 	{
 		return TEXT("The export was not a JSON object.");
 	}
-	return TryRead(Root, OutExport);
+	return LcTryRead(Root, OutExport);
 }
 
 FString FMantlePlaceHostExports::TryParseList(const FString& Body, TArray<FMantlePlaceHostExport>& OutExports)
@@ -256,7 +256,7 @@ FString FMantlePlaceHostExports::TryParseList(const FString& Body, TArray<FMantl
 	OutExports.Reset();
 
 	TSharedPtr<FJsonObject> Root;
-	if (!ParseObject(Body, Root))
+	if (!LcParseObject(Body, Root))
 	{
 		return TEXT("The export list was not valid JSON.");
 	}
@@ -270,7 +270,7 @@ FString FMantlePlaceHostExports::TryParseList(const FString& Body, TArray<FMantl
 	for (const TSharedPtr<FJsonValue>& Row : *Rows)
 	{
 		FMantlePlaceHostExport Export;
-		if (Row.IsValid() && Row->Type == EJson::Object && TryRead(Row->AsObject(), Export).IsEmpty())
+		if (Row.IsValid() && Row->Type == EJson::Object && LcTryRead(Row->AsObject(), Export).IsEmpty())
 		{
 			OutExports.Add(MoveTemp(Export));
 		}
@@ -291,37 +291,37 @@ const TCHAR* FMantlePlaceExportTransitions::UnsupportedVersionReason()
 
 FMantlePlaceExportTransition FMantlePlaceExportTransitions::Received()
 {
-	return FTransition{EStatus::Received, {}, {}, {}};
+	return FLcTransition{ELcStatus::Received, {}, {}, {}};
 }
 
 FMantlePlaceExportTransition FMantlePlaceExportTransitions::WaitingForBundle()
 {
-	return FTransition{EStatus::WaitingForBundle, {}, {}, {}};
+	return FLcTransition{ELcStatus::WaitingForBundle, {}, {}, {}};
 }
 
 FMantlePlaceExportTransition FMantlePlaceExportTransitions::AwaitingOptions()
 {
-	return FTransition{EStatus::AwaitingOptions, {}, {}, {}};
+	return FLcTransition{ELcStatus::AwaitingOptions, {}, {}, {}};
 }
 
 FMantlePlaceExportTransition FMantlePlaceExportTransitions::StartImport()
 {
-	return FTransition{EStatus::Importing, {}, {}, {}};
+	return FLcTransition{ELcStatus::Importing, {}, {}, {}};
 }
 
 FMantlePlaceExportTransition FMantlePlaceExportTransitions::ReportProgress(int32 Percent)
 {
-	return FTransition{EStatus::Importing, TOptional<int32>(Percent), {}, {}};
+	return FLcTransition{ELcStatus::Importing, TOptional<int32>(Percent), {}, {}};
 }
 
 FMantlePlaceExportTransition FMantlePlaceExportTransitions::Imported()
 {
-	return FTransition{EStatus::Imported, {}, {}, {}};
+	return FLcTransition{ELcStatus::Imported, {}, {}, {}};
 }
 
 FMantlePlaceExportTransition FMantlePlaceExportTransitions::Cancelled()
 {
-	return FTransition{EStatus::Cancelled, {}, {}, {}};
+	return FLcTransition{ELcStatus::Cancelled, {}, {}, {}};
 }
 
 FMantlePlaceExportTransition FMantlePlaceExportTransitions::Failed(const FString& Reason, const TOptional<FString>& Message)
@@ -331,7 +331,7 @@ FMantlePlaceExportTransition FMantlePlaceExportTransitions::Failed(const FString
 	{
 		Kept = Kept.GetValue().Left(MessageLimit);
 	}
-	return FTransition{EStatus::Failed, {}, TOptional<FString>(Reason), Kept};
+	return FLcTransition{ELcStatus::Failed, {}, TOptional<FString>(Reason), Kept};
 }
 
 FMantlePlaceExportTransition FMantlePlaceExportTransitions::UnsupportedVersion(const FString& Message)
@@ -357,7 +357,7 @@ FString FMantlePlaceExportLifecycle::Check(EMantlePlaceExportStatus From, const 
 		return FString::Printf(TEXT("The export is already %s; nothing moves it again."), FMantlePlaceExportStatuses::ToWire(From));
 	}
 
-	if (Transition.Status == EStatus::Sent)
+	if (Transition.Status == ELcStatus::Sent)
 	{
 		return TEXT("A plugin never sends 'sent'; the web creates an export as sent.");
 	}
@@ -369,13 +369,13 @@ FString FMantlePlaceExportLifecycle::Check(EMantlePlaceExportStatus From, const 
 
 	switch (Transition.Status)
 	{
-	case EStatus::Received: return FromMessage(From, Transition, {EStatus::Sent});
-	case EStatus::WaitingForBundle: return FromMessage(From, Transition, {EStatus::Received});
-	case EStatus::AwaitingOptions: return FromMessage(From, Transition, {EStatus::Received, EStatus::WaitingForBundle});
-	case EStatus::Importing: return CheckImporting(From, Transition);
-	case EStatus::Imported: return FromMessage(From, Transition, {EStatus::Importing});
-	case EStatus::Cancelled: return FromMessage(From, Transition, {EStatus::AwaitingOptions});
-	case EStatus::Failed: return CheckFailed(Transition);
+	case ELcStatus::Received: return FLcromMessage(From, Transition, {ELcStatus::Sent});
+	case ELcStatus::WaitingForBundle: return FLcromMessage(From, Transition, {ELcStatus::Received});
+	case ELcStatus::AwaitingOptions: return FLcromMessage(From, Transition, {ELcStatus::Received, ELcStatus::WaitingForBundle});
+	case ELcStatus::Importing: return LcCheckImporting(From, Transition);
+	case ELcStatus::Imported: return FLcromMessage(From, Transition, {ELcStatus::Importing});
+	case ELcStatus::Cancelled: return FLcromMessage(From, Transition, {ELcStatus::AwaitingOptions});
+	case ELcStatus::Failed: return LcCheckFailed(Transition);
 	default: break;
 	}
 	return FString::Printf(TEXT("Status %s is not one a plugin sends."), FMantlePlaceExportStatuses::ToWire(Transition.Status));
@@ -386,11 +386,11 @@ FString FMantlePlaceExportLifecycle::BuildBody(const FString& ConnectionId, cons
 	const TSharedRef<FJsonObject> Body = MakeShared<FJsonObject>();
 	Body->SetStringField(TEXT("connectionId"), ConnectionId);
 	Body->SetStringField(TEXT("status"), FMantlePlaceExportStatuses::ToWire(Transition.Status));
-	if (Transition.Status == EStatus::Importing && Transition.Progress.IsSet())
+	if (Transition.Status == ELcStatus::Importing && Transition.Progress.IsSet())
 	{
 		Body->SetNumberField(TEXT("progress"), Transition.Progress.GetValue());
 	}
-	if (Transition.Status == EStatus::Failed)
+	if (Transition.Status == ELcStatus::Failed)
 	{
 		if (Transition.Reason.IsSet())
 		{
@@ -451,7 +451,7 @@ bool FMantlePlaceBundleReadiness::IsReady(const FString& Status, const FString& 
 bool FMantlePlaceBundleReadiness::IsReadyRow(const FString& RowJson)
 {
 	TSharedPtr<FJsonObject> Row;
-	return ParseObject(RowJson, Row) && IsReady(Str(Row, TEXT("status")), Str(Row, TEXT("processing_phase")));
+	return LcParseObject(RowJson, Row) && IsReady(LcStr(Row, TEXT("status")), LcStr(Row, TEXT("processing_phase")));
 }
 
 bool FMantlePlaceExportBundles::CanRead(const FString& ManifestVersion)

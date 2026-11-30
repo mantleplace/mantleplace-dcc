@@ -8,22 +8,22 @@
 
 namespace
 {
-	using EStatus = EMantlePlaceExportStatus;
-	using EStage = EMantlePlaceExportStage;
-	using EKind = EMantlePlaceExportActionKind;
-	using FAction = FMantlePlaceExportAction;
-	using FActions = TArray<FMantlePlaceExportAction>;
-	using FTransitions = FMantlePlaceExportTransitions;
+	using EDkStatus = EMantlePlaceExportStatus;
+	using EDkStage = EMantlePlaceExportStage;
+	using EDkKind = EMantlePlaceExportActionKind;
+	using FDkAction = FMantlePlaceExportAction;
+	using FDkActions = TArray<FMantlePlaceExportAction>;
+	using FDkTransitions = FMantlePlaceExportTransitions;
 
-	FString Describe(const FMantlePlaceExportTransition& Transition)
+	FString DkDescribe(const FMantlePlaceExportTransition& Transition)
 	{
 		const FString Wire = FMantlePlaceExportStatuses::ToWire(Transition.Status);
 		return Transition.Progress.IsSet() ? FString::Printf(TEXT("%s %d%%"), *Wire, Transition.Progress.GetValue()) : Wire;
 	}
 
-	bool IsProgressReport(const FMantlePlaceExportTransition& Transition)
+	bool DkIsProgressReport(const FMantlePlaceExportTransition& Transition)
 	{
-		return Transition.Status == EStatus::Importing && Transition.Progress.IsSet();
+		return Transition.Status == EDkStatus::Importing && Transition.Progress.IsSet();
 	}
 }
 
@@ -210,7 +210,7 @@ TArray<FString> FMantlePlaceExportDesk::InHand() const
 TOptional<EMantlePlaceExportStage> FMantlePlaceExportDesk::StageOf(const FString& ExportId) const
 {
 	const TSharedPtr<FTicket> Ticket = Find(ExportId);
-	return Ticket.IsValid() ? TOptional<EStage>(Ticket->Stage) : TOptional<EStage>();
+	return Ticket.IsValid() ? TOptional<EDkStage>(Ticket->Stage) : TOptional<EDkStage>();
 }
 
 TOptional<FString> FMantlePlaceExportDesk::WatchedOrder() const
@@ -225,10 +225,10 @@ TArray<FMantlePlaceExportAction> FMantlePlaceExportDesk::Seen(const FMantlePlace
 		return {};
 	}
 
-	FActions Actions;
+	FDkActions Actions;
 	if (const TSharedPtr<FTicket> Held = Find(Row.Id))
 	{
-		if ((Row.Status == EStatus::Cancelled || Row.Status == EStatus::Failed) && Held->Stage != EStage::Ending)
+		if ((Row.Status == EDkStatus::Cancelled || Row.Status == EDkStatus::Failed) && Held->Stage != EDkStage::Ending)
 		{
 			Note(Actions, FString::Printf(TEXT("Export %s: the web %s it, so Unreal stops work on it."), *Row.Id, FMantlePlaceExportStatuses::ToWire(Row.Status)));
 			EndQuietly(Held, Actions);
@@ -247,13 +247,13 @@ TArray<FMantlePlaceExportAction> FMantlePlaceExportDesk::Seen(const FMantlePlace
 
 	switch (Row.Status)
 	{
-	case EStatus::Sent:
+	case EDkStatus::Sent:
 		Note(Actions, FString::Printf(TEXT("Export %s received, for order %s."), *Row.Id, *Row.OrderId));
-		Enqueue(Ticket, FTransitions::Received(), Actions);
+		Enqueue(Ticket, FDkTransitions::Received(), Actions);
 		break;
 
-	case EStatus::Received:
-	case EStatus::WaitingForBundle:
+	case EDkStatus::Received:
+	case EDkStatus::WaitingForBundle:
 		Note(Actions, FString::Printf(TEXT("Export %s picked up again at %s."), *Row.Id, FMantlePlaceExportStatuses::ToWire(Row.Status)));
 		break;
 
@@ -261,7 +261,7 @@ TArray<FMantlePlaceExportAction> FMantlePlaceExportDesk::Seen(const FMantlePlace
 		Note(Actions, FString::Printf(TEXT("Export %s was at %s with no window open for it here."), *Row.Id, FMantlePlaceExportStatuses::ToWire(Row.Status)));
 		Fail(
 			Ticket,
-			FTransitions::Failed(
+			FDkTransitions::Failed(
 				FMantlePlaceExportReasons::ExportLost(),
 				TOptional<FString>(TEXT("Unreal lost track of this export while its import window was open (the plugin was signed out, or its connection was rebuilt). Send it again."))),
 			Actions);
@@ -280,7 +280,7 @@ TArray<FMantlePlaceExportAction> FMantlePlaceExportDesk::Answered(const FString&
 		return {};
 	}
 
-	FActions Actions;
+	FDkActions Actions;
 	Ticket->bInFlight = false;
 	const FMantlePlaceExportTransition Sent = Ticket->Outbox[0];
 
@@ -304,7 +304,7 @@ TArray<FMantlePlaceExportAction> FMantlePlaceExportDesk::Answered(const FString&
 		return Actions;
 
 	case EMantlePlaceExportAdvanceOutcome::WebMovedFirst:
-		Note(Actions, FString::Printf(TEXT("Export %s: the web moved it before '%s' landed, so Unreal stops work on it."), *ExportId, *Describe(Sent)));
+		Note(Actions, FString::Printf(TEXT("Export %s: the web moved it before '%s' landed, so Unreal stops work on it."), *ExportId, *DkDescribe(Sent)));
 		EndQuietly(Ticket, Actions);
 		return Actions;
 
@@ -313,8 +313,8 @@ TArray<FMantlePlaceExportAction> FMantlePlaceExportDesk::Answered(const FString&
 		Ticket->Attempts++;
 		if (Ticket->Attempts < MaxAttempts)
 		{
-			FAction Again;
-			Again.Kind = EKind::Advance;
+			FDkAction Again;
+			Again.Kind = EDkKind::Advance;
 			Again.Export = Ticket->Export;
 			Again.Transition = Sent;
 			Again.DelayMs = Answer.Outcome == EMantlePlaceExportAdvanceOutcome::RateLimited
@@ -324,11 +324,11 @@ TArray<FMantlePlaceExportAction> FMantlePlaceExportDesk::Answered(const FString&
 			Actions.Add(Again);
 			return Actions;
 		}
-		GiveUp(Ticket, FString::Printf(TEXT("'%s' was not taken after %d tries: %s"), *Describe(Sent), MaxAttempts, *Answer.Message), Actions);
+		GiveUp(Ticket, FString::Printf(TEXT("'%s' was not taken after %d tries: %s"), *DkDescribe(Sent), MaxAttempts, *Answer.Message), Actions);
 		return Actions;
 
 	default:
-		GiveUp(Ticket, FString::Printf(TEXT("'%s' was refused: %s"), *Describe(Sent), *Answer.Message), Actions);
+		GiveUp(Ticket, FString::Printf(TEXT("'%s' was refused: %s"), *DkDescribe(Sent), *Answer.Message), Actions);
 		return Actions;
 	}
 }
@@ -336,12 +336,12 @@ TArray<FMantlePlaceExportAction> FMantlePlaceExportDesk::Answered(const FString&
 TArray<FMantlePlaceExportAction> FMantlePlaceExportDesk::FetchBuilding(const FString& ExportId)
 {
 	const TSharedPtr<FTicket> Ticket = Find(ExportId);
-	if (!Ticket.IsValid() || Ticket->Stage != EStage::Fetching)
+	if (!Ticket.IsValid() || Ticket->Stage != EDkStage::Fetching)
 	{
 		return {};
 	}
 
-	FActions Actions;
+	FDkActions Actions;
 	Wait(Ticket, Actions);
 	return Actions;
 }
@@ -349,12 +349,12 @@ TArray<FMantlePlaceExportAction> FMantlePlaceExportDesk::FetchBuilding(const FSt
 TArray<FMantlePlaceExportAction> FMantlePlaceExportDesk::FetchEnded(const FString& ExportId, const FMantlePlaceExportFetchResult& Result)
 {
 	const TSharedPtr<FTicket> Ticket = Find(ExportId);
-	if (!Ticket.IsValid() || (Ticket->Stage != EStage::Fetching && Ticket->Stage != EStage::Building))
+	if (!Ticket.IsValid() || (Ticket->Stage != EDkStage::Fetching && Ticket->Stage != EDkStage::Building))
 	{
 		return {};
 	}
 
-	FActions Actions;
+	FDkActions Actions;
 	Ticket->bFetchRunning = false;
 
 	const bool bUnreadable = Result.Kind == EMantlePlaceExportFetchKind::Unreadable
@@ -366,7 +366,7 @@ TArray<FMantlePlaceExportAction> FMantlePlaceExportDesk::FetchEnded(const FStrin
 		Fail(
 			Ticket,
 			Refusal.IsSet() ? Refusal.GetValue()
-				: FTransitions::UnsupportedVersion(TEXT("This bundle's manifest version is outside what this plugin reads.")),
+				: FDkTransitions::UnsupportedVersion(TEXT("This bundle's manifest version is outside what this plugin reads.")),
 			Actions);
 		return Actions;
 	}
@@ -377,9 +377,9 @@ TArray<FMantlePlaceExportAction> FMantlePlaceExportDesk::FetchEnded(const FStrin
 	{
 		StopWatching(Ticket, Actions);
 		Ticket->ZipPath = Result.ZipPath;
-		Ticket->Stage = EStage::Opening;
-		FAction Open;
-		Open.Kind = EKind::OpenImport;
+		Ticket->Stage = EDkStage::Opening;
+		FDkAction Open;
+		Open.Kind = EDkKind::OpenImport;
 		Open.Export = Ticket->Export;
 		Open.ZipPath = Result.ZipPath;
 		Actions.Add(Open);
@@ -392,7 +392,7 @@ TArray<FMantlePlaceExportAction> FMantlePlaceExportDesk::FetchEnded(const FStrin
 		break;
 
 	default:
-		Fail(Ticket, FTransitions::Failed(Result.Reason, TOptional<FString>(Result.Message)), Actions);
+		Fail(Ticket, FDkTransitions::Failed(Result.Reason, TOptional<FString>(Result.Message)), Actions);
 		break;
 	}
 
@@ -403,22 +403,22 @@ TArray<FMantlePlaceExportAction> FMantlePlaceExportDesk::OrderChanged(const FStr
 {
 	const FString OrderId = FMantlePlaceOrderRows::IdOf(RowJson);
 	const TSharedPtr<FTicket> Ticket = Head();
-	if (!Ticket.IsValid() || Ticket->Stage != EStage::Building || Ticket->Export.OrderId != OrderId)
+	if (!Ticket.IsValid() || Ticket->Stage != EDkStage::Building || Ticket->Export.OrderId != OrderId)
 	{
 		return {};
 	}
 
-	FActions Actions;
+	FDkActions Actions;
 	switch (FMantlePlaceOrderRows::Classify(RowJson))
 	{
 	case EMantlePlaceOrderReadiness::Ready:
 		if (!Ticket->bFetchRunning)
 		{
 			Note(Actions, FString::Printf(TEXT("Export %s: the order says its bundle is ready."), *Ticket->Export.Id));
-			Ticket->Stage = EStage::Fetching;
+			Ticket->Stage = EDkStage::Fetching;
 			Ticket->bFetchRunning = true;
-			FAction Fetch;
-			Fetch.Kind = EKind::FetchBundle;
+			FDkAction Fetch;
+			Fetch.Kind = EDkKind::FetchBundle;
 			Fetch.Export = Ticket->Export;
 			Actions.Add(Fetch);
 		}
@@ -427,7 +427,7 @@ TArray<FMantlePlaceExportAction> FMantlePlaceExportDesk::OrderChanged(const FStr
 	case EMantlePlaceOrderReadiness::Unavailable:
 		Fail(
 			Ticket,
-			FTransitions::Failed(
+			FDkTransitions::Failed(
 				FMantlePlaceExportReasons::BundleUnavailable(),
 				TOptional<FString>(TEXT("This bundle is no longer available in your vault, so Unreal cannot import it."))),
 			Actions);
@@ -442,27 +442,27 @@ TArray<FMantlePlaceExportAction> FMantlePlaceExportDesk::OrderChanged(const FStr
 TArray<FMantlePlaceExportAction> FMantlePlaceExportDesk::ImportOpened(const FString& ExportId)
 {
 	const TSharedPtr<FTicket> Ticket = Find(ExportId);
-	if (!Ticket.IsValid() || Ticket->Stage != EStage::Opening)
+	if (!Ticket.IsValid() || Ticket->Stage != EDkStage::Opening)
 	{
 		return {};
 	}
 
-	FActions Actions;
-	Ticket->Stage = EStage::AwaitingOptions;
-	Enqueue(Ticket, FTransitions::AwaitingOptions(), Actions);
+	FDkActions Actions;
+	Ticket->Stage = EDkStage::AwaitingOptions;
+	Enqueue(Ticket, FDkTransitions::AwaitingOptions(), Actions);
 	return Actions;
 }
 
 TArray<FMantlePlaceExportAction> FMantlePlaceExportDesk::ImportBusy(const FString& ExportId)
 {
 	const TSharedPtr<FTicket> Ticket = Find(ExportId);
-	if (!Ticket.IsValid() || Ticket->Stage != EStage::Opening)
+	if (!Ticket.IsValid() || Ticket->Stage != EDkStage::Opening)
 	{
 		return {};
 	}
 
-	Ticket->Stage = EStage::ReadyToOpen;
-	FActions Actions;
+	Ticket->Stage = EDkStage::ReadyToOpen;
+	FDkActions Actions;
 	Note(Actions, FString::Printf(TEXT("Export %s: another import is open in Unreal, so this one waits its turn."), *ExportId));
 	return Actions;
 }
@@ -471,27 +471,27 @@ TArray<FMantlePlaceExportAction> FMantlePlaceExportDesk::ImportRefused(
 	const FString& ExportId, const FString& Reason, const FString& Message)
 {
 	const TSharedPtr<FTicket> Ticket = Find(ExportId);
-	if (!Ticket.IsValid() || Ticket->Stage != EStage::Opening)
+	if (!Ticket.IsValid() || Ticket->Stage != EDkStage::Opening)
 	{
 		return {};
 	}
 
-	FActions Actions;
-	Fail(Ticket, FTransitions::Failed(Reason, TOptional<FString>(Message)), Actions);
+	FDkActions Actions;
+	Fail(Ticket, FDkTransitions::Failed(Reason, TOptional<FString>(Message)), Actions);
 	return Actions;
 }
 
 TArray<FMantlePlaceExportAction> FMantlePlaceExportDesk::TurnFree()
 {
 	const TSharedPtr<FTicket> Ticket = Head();
-	if (!Ticket.IsValid() || Ticket->Stage != EStage::ReadyToOpen)
+	if (!Ticket.IsValid() || Ticket->Stage != EDkStage::ReadyToOpen)
 	{
 		return {};
 	}
 
-	Ticket->Stage = EStage::Opening;
-	FAction Open;
-	Open.Kind = EKind::OpenImport;
+	Ticket->Stage = EDkStage::Opening;
+	FDkAction Open;
+	Open.Kind = EDkKind::OpenImport;
 	Open.Export = Ticket->Export;
 	Open.ZipPath = Ticket->ZipPath;
 	return {Open};
@@ -500,15 +500,15 @@ TArray<FMantlePlaceExportAction> FMantlePlaceExportDesk::TurnFree()
 TArray<FMantlePlaceExportAction> FMantlePlaceExportDesk::ImportBegan(const FString& ExportId)
 {
 	const TSharedPtr<FTicket> Ticket = Find(ExportId);
-	if (!Ticket.IsValid() || Ticket->Stage != EStage::AwaitingOptions)
+	if (!Ticket.IsValid() || Ticket->Stage != EDkStage::AwaitingOptions)
 	{
 		return {};
 	}
 
-	FActions Actions;
-	Ticket->Stage = EStage::Importing;
+	FDkActions Actions;
+	Ticket->Stage = EDkStage::Importing;
 	Ticket->Pacer.Start();
-	Enqueue(Ticket, FTransitions::StartImport(), Actions);
+	Enqueue(Ticket, FDkTransitions::StartImport(), Actions);
 	return Actions;
 }
 
@@ -516,16 +516,16 @@ TArray<FMantlePlaceExportAction> FMantlePlaceExportDesk::ImportProgress(const FS
 {
 	const TSharedPtr<FTicket> Ticket = Find(ExportId);
 	int32 ToSend = 0;
-	if (!Ticket.IsValid() || Ticket->Stage != EStage::Importing || !Ticket->Pacer.TryNext(Percent, ToSend))
+	if (!Ticket.IsValid() || Ticket->Stage != EDkStage::Importing || !Ticket->Pacer.TryNext(Percent, ToSend))
 	{
 		return {};
 	}
 
-	FActions Actions;
-	const FMantlePlaceExportTransition Report = FTransitions::ReportProgress(ToSend);
+	FDkActions Actions;
+	const FMantlePlaceExportTransition Report = FDkTransitions::ReportProgress(ToSend);
 	const int32 Last = Ticket->Outbox.Num() - 1;
 	const bool bQueuedBehind = Last >= (Ticket->bInFlight ? 1 : 0);
-	if (bQueuedBehind && IsProgressReport(Ticket->Outbox[Last]))
+	if (bQueuedBehind && DkIsProgressReport(Ticket->Outbox[Last]))
 	{
 		Ticket->Outbox[Last] = Report;
 		return Actions;
@@ -540,7 +540,7 @@ TArray<FMantlePlaceExportAction> FMantlePlaceExportDesk::ImportEnded(
 {
 	const TSharedPtr<FTicket> Ticket = Find(ExportId);
 	if (!Ticket.IsValid()
-		|| (Ticket->Stage != EStage::AwaitingOptions && Ticket->Stage != EStage::Importing && Ticket->Stage != EStage::Opening))
+		|| (Ticket->Stage != EDkStage::AwaitingOptions && Ticket->Stage != EDkStage::Importing && Ticket->Stage != EDkStage::Opening))
 	{
 		return {};
 	}
@@ -550,28 +550,28 @@ TArray<FMantlePlaceExportAction> FMantlePlaceExportDesk::ImportEnded(
 	switch (Ending)
 	{
 	case EMantlePlaceImportEnding::Imported:
-		Last = FTransitions::Imported();
+		Last = FDkTransitions::Imported();
 		break;
 
 	case EMantlePlaceImportEnding::DismissedBeforeStart:
-		Last = FTransitions::Cancelled();
+		Last = FDkTransitions::Cancelled();
 		break;
 
 	case EMantlePlaceImportEnding::CancelledWhileRunning:
-		Last = FTransitions::Failed(
+		Last = FDkTransitions::Failed(
 			FMantlePlaceExportReasons::ImportCancelled(),
 			TOptional<FString>(bBlank ? FString(TEXT("The import was cancelled in Unreal. What it committed before the cancel stays in the project.")) : Message));
 		break;
 
 	default:
-		Last = FTransitions::Failed(
+		Last = FDkTransitions::Failed(
 			FMantlePlaceExportReasons::ImportFailed(),
 			TOptional<FString>(bBlank ? FString(TEXT("The import failed in Unreal.")) : Message));
 		break;
 	}
 
-	FActions Actions;
-	Ticket->Stage = EStage::Ending;
+	FDkActions Actions;
+	Ticket->Stage = EDkStage::Ending;
 	Enqueue(Ticket, Last, Actions);
 	StartHead(Actions);
 	return Actions;
@@ -599,7 +599,7 @@ TSharedPtr<FMantlePlaceExportDesk::FTicket> FMantlePlaceExportDesk::Head() const
 {
 	for (const TSharedPtr<FTicket>& Ticket : Tickets)
 	{
-		if (Ticket->Stage != EStage::Ending)
+		if (Ticket->Stage != EDkStage::Ending)
 		{
 			return Ticket;
 		}
@@ -607,56 +607,56 @@ TSharedPtr<FMantlePlaceExportDesk::FTicket> FMantlePlaceExportDesk::Head() const
 	return nullptr;
 }
 
-void FMantlePlaceExportDesk::StartHead(FActions& Actions)
+void FMantlePlaceExportDesk::StartHead(FDkActions& Actions)
 {
 	const TSharedPtr<FTicket> Ticket = Head();
-	if (Ticket.IsValid() && Ticket->Stage == EStage::Queued && Ticket->Export.Status != EStatus::Sent)
+	if (Ticket.IsValid() && Ticket->Stage == EDkStage::Queued && Ticket->Export.Status != EDkStatus::Sent)
 	{
-		Ticket->Stage = EStage::Fetching;
+		Ticket->Stage = EDkStage::Fetching;
 		Ticket->bFetchRunning = true;
-		FAction Fetch;
-		Fetch.Kind = EKind::FetchBundle;
+		FDkAction Fetch;
+		Fetch.Kind = EDkKind::FetchBundle;
 		Fetch.Export = Ticket->Export;
 		Actions.Add(Fetch);
 	}
 }
 
-void FMantlePlaceExportDesk::Wait(const TSharedPtr<FTicket>& Ticket, FActions& Actions)
+void FMantlePlaceExportDesk::Wait(const TSharedPtr<FTicket>& Ticket, FDkActions& Actions)
 {
-	Ticket->Stage = EStage::Building;
+	Ticket->Stage = EDkStage::Building;
 	const bool bWaitingQueued = Ticket->Outbox.ContainsByPredicate(
-		[](const FMantlePlaceExportTransition& Queued) { return Queued.Status == EStatus::WaitingForBundle; });
-	if (Ticket->Export.Status == EStatus::Received && !bWaitingQueued)
+		[](const FMantlePlaceExportTransition& Queued) { return Queued.Status == EDkStatus::WaitingForBundle; });
+	if (Ticket->Export.Status == EDkStatus::Received && !bWaitingQueued)
 	{
-		Enqueue(Ticket, FTransitions::WaitingForBundle(), Actions);
+		Enqueue(Ticket, FDkTransitions::WaitingForBundle(), Actions);
 	}
 
 	if (!Watching.IsSet() || Watching.GetValue() != Ticket->Export.OrderId)
 	{
 		Watching = Ticket->Export.OrderId;
-		FAction Watch;
-		Watch.Kind = EKind::WatchOrder;
+		FDkAction Watch;
+		Watch.Kind = EDkKind::WatchOrder;
 		Watch.OrderId = Ticket->Export.OrderId;
 		Actions.Add(Watch);
 	}
 }
 
-void FMantlePlaceExportDesk::Fail(const TSharedPtr<FTicket>& Ticket, const FMantlePlaceExportTransition& Failure, FActions& Actions)
+void FMantlePlaceExportDesk::Fail(const TSharedPtr<FTicket>& Ticket, const FMantlePlaceExportTransition& Failure, FDkActions& Actions)
 {
 	Note(Actions, FString::Printf(TEXT("Export %s failed (%s): %s"), *Ticket->Export.Id, *Failure.Reason.Get(FString()), *Failure.Message.Get(FString())));
 	StopWatching(Ticket, Actions);
-	Ticket->Stage = EStage::Ending;
+	Ticket->Stage = EDkStage::Ending;
 	Ticket->bFetchRunning = false;
 	Enqueue(Ticket, Failure, Actions);
 	StartHead(Actions);
 }
 
-void FMantlePlaceExportDesk::EndQuietly(const TSharedPtr<FTicket>& Ticket, FActions& Actions)
+void FMantlePlaceExportDesk::EndQuietly(const TSharedPtr<FTicket>& Ticket, FDkActions& Actions)
 {
-	if (Ticket->Stage == EStage::Opening || Ticket->Stage == EStage::AwaitingOptions)
+	if (Ticket->Stage == EDkStage::Opening || Ticket->Stage == EDkStage::AwaitingOptions)
 	{
-		FAction Close;
-		Close.Kind = EKind::CloseImport;
+		FDkAction Close;
+		Close.Kind = EDkKind::CloseImport;
 		Close.ExportId = Ticket->Export.Id;
 		Actions.Add(Close);
 	}
@@ -665,38 +665,38 @@ void FMantlePlaceExportDesk::EndQuietly(const TSharedPtr<FTicket>& Ticket, FActi
 	StartHead(Actions);
 }
 
-void FMantlePlaceExportDesk::GiveUp(const TSharedPtr<FTicket>& Ticket, const FString& Why, FActions& Actions)
+void FMantlePlaceExportDesk::GiveUp(const TSharedPtr<FTicket>& Ticket, const FString& Why, FDkActions& Actions)
 {
 	Note(Actions, FString::Printf(TEXT("Export %s given up: %s"), *Ticket->Export.Id, *Why));
 	Remove(Ticket, Actions);
 	StartHead(Actions);
 }
 
-void FMantlePlaceExportDesk::Remove(const TSharedPtr<FTicket>& Ticket, FActions& Actions)
+void FMantlePlaceExportDesk::Remove(const TSharedPtr<FTicket>& Ticket, FDkActions& Actions)
 {
 	StopWatching(Ticket, Actions);
 	Tickets.Remove(Ticket);
 	Finished.Add(Ticket->Export.Id);
 }
 
-void FMantlePlaceExportDesk::StopWatching(const TSharedPtr<FTicket>& Ticket, FActions& Actions)
+void FMantlePlaceExportDesk::StopWatching(const TSharedPtr<FTicket>& Ticket, FDkActions& Actions)
 {
 	if (Watching.IsSet() && Watching.GetValue() == Ticket->Export.OrderId)
 	{
 		Watching.Reset();
-		FAction Stop;
-		Stop.Kind = EKind::StopWatchingOrder;
+		FDkAction Stop;
+		Stop.Kind = EDkKind::StopWatchingOrder;
 		Actions.Add(Stop);
 	}
 }
 
-void FMantlePlaceExportDesk::Enqueue(const TSharedPtr<FTicket>& Ticket, const FMantlePlaceExportTransition& Transition, FActions& Actions)
+void FMantlePlaceExportDesk::Enqueue(const TSharedPtr<FTicket>& Ticket, const FMantlePlaceExportTransition& Transition, FDkActions& Actions)
 {
 	Ticket->Outbox.Add(Transition);
 	Pump(Ticket, Actions);
 }
 
-void FMantlePlaceExportDesk::Pump(const TSharedPtr<FTicket>& Ticket, FActions& Actions)
+void FMantlePlaceExportDesk::Pump(const TSharedPtr<FTicket>& Ticket, FDkActions& Actions)
 {
 	if (Ticket->bInFlight || Ticket->Outbox.Num() == 0)
 	{
@@ -704,17 +704,17 @@ void FMantlePlaceExportDesk::Pump(const TSharedPtr<FTicket>& Ticket, FActions& A
 	}
 
 	Ticket->bInFlight = true;
-	FAction Advance;
-	Advance.Kind = EKind::Advance;
+	FDkAction Advance;
+	Advance.Kind = EDkKind::Advance;
 	Advance.Export = Ticket->Export;
 	Advance.Transition = Ticket->Outbox[0];
 	Actions.Add(Advance);
 }
 
-void FMantlePlaceExportDesk::Note(FActions& Actions, const FString& Line)
+void FMantlePlaceExportDesk::Note(FDkActions& Actions, const FString& Line)
 {
-	FAction Entry;
-	Entry.Kind = EKind::Note;
+	FDkAction Entry;
+	Entry.Kind = EDkKind::Note;
 	Entry.Line = Line;
 	Actions.Add(Entry);
 }

@@ -13,23 +13,23 @@
 
 namespace
 {
-	using FCondensedWriter = TJsonWriter<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>;
+	using FRtCondensedWriter = TJsonWriter<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>;
 
-	FString Serialize(const TSharedRef<FJsonObject>& Object)
+	FString RtSerialize(const TSharedRef<FJsonObject>& Object)
 	{
 		FString Out;
-		const TSharedRef<FCondensedWriter> Writer = TJsonWriterFactory<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>::Create(&Out);
+		const TSharedRef<FRtCondensedWriter> Writer = TJsonWriterFactory<TCHAR, TCondensedJsonPrintPolicy<TCHAR>>::Create(&Out);
 		FJsonSerializer::Serialize(Object, Writer);
 		return Out;
 	}
 
-	bool ParseObject(const FString& Text, TSharedPtr<FJsonObject>& OutObject)
+	bool RtParseObject(const FString& Text, TSharedPtr<FJsonObject>& OutObject)
 	{
 		const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Text);
 		return FJsonSerializer::Deserialize(Reader, OutObject) && OutObject.IsValid();
 	}
 
-	FString StringField(const TSharedPtr<FJsonObject>& Object, const TCHAR* Name)
+	FString RtStringField(const TSharedPtr<FJsonObject>& Object, const TCHAR* Name)
 	{
 		FString Value;
 		if (Object.IsValid())
@@ -39,7 +39,7 @@ namespace
 		return Value;
 	}
 
-	TSharedPtr<FJsonObject> ObjectField(const TSharedPtr<FJsonObject>& Object, const TCHAR* Name)
+	TSharedPtr<FJsonObject> RtObjectField(const TSharedPtr<FJsonObject>& Object, const TCHAR* Name)
 	{
 		const TSharedPtr<FJsonObject>* Found = nullptr;
 		if (Object.IsValid() && Object->TryGetObjectField(Name, Found) && Found && Found->IsValid())
@@ -49,7 +49,7 @@ namespace
 		return nullptr;
 	}
 
-	FString Frame(
+	FString FRtrame(
 		const FString& Topic,
 		const FString& Name,
 		const FString& Ref,
@@ -65,10 +65,10 @@ namespace
 		{
 			Root->SetStringField(TEXT("join_ref"), JoinRef.GetValue());
 		}
-		return Serialize(Root);
+		return RtSerialize(Root);
 	}
 
-	TOptional<FString> RefOf(const TSharedPtr<FJsonObject>& Root, const TCHAR* Field)
+	TOptional<FString> RtRefOf(const TSharedPtr<FJsonObject>& Root, const TCHAR* Field)
 	{
 		const TSharedPtr<FJsonValue>* Found = Root->Values.Find(Field);
 		if (!Found || !Found->IsValid())
@@ -83,7 +83,7 @@ namespace
 		return TOptional<FString>();
 	}
 
-	FMantlePlaceRealtimeMessage UnreadableMessage(const FString& Topic, const FString& Name)
+	FMantlePlaceRealtimeMessage RtUnreadableMessage(const FString& Topic, const FString& Name)
 	{
 		FMantlePlaceRealtimeMessage Message;
 		Message.Kind = EMantlePlaceRealtimeMessageKind::Unreadable;
@@ -92,7 +92,7 @@ namespace
 		return Message;
 	}
 
-	FString ReasonOf(const TSharedPtr<FJsonObject>& Payload)
+	FString RtReasonOf(const TSharedPtr<FJsonObject>& Payload)
 	{
 		const FString Fallback = TEXT("The platform refused the request.");
 		const TSharedPtr<FJsonValue>* Response = Payload.IsValid() ? Payload->Values.Find(TEXT("response")) : nullptr;
@@ -108,16 +108,16 @@ namespace
 				return Bare;
 			}
 		}
-		const TSharedPtr<FJsonObject> ResponseObject = ObjectField(Payload, TEXT("response"));
-		FString Reason = StringField(ResponseObject, TEXT("reason"));
+		const TSharedPtr<FJsonObject> ResponseObject = RtObjectField(Payload, TEXT("response"));
+		FString Reason = RtStringField(ResponseObject, TEXT("reason"));
 		if (Reason.IsEmpty())
 		{
-			Reason = StringField(ResponseObject, TEXT("message"));
+			Reason = RtStringField(ResponseObject, TEXT("message"));
 		}
 		return Reason.IsEmpty() ? Fallback : Reason;
 	}
 
-	bool StartsWithNoCase(const FString& Text, const TCHAR* Prefix)
+	bool RtStartsWithNoCase(const FString& Text, const TCHAR* Prefix)
 	{
 		return Text.StartsWith(Prefix, ESearchCase::IgnoreCase);
 	}
@@ -196,17 +196,17 @@ FString FMantlePlaceRealtimeLogic::SocketUrl(const FString& Location, const FStr
 		return FString();
 	}
 
-	if (StartsWithNoCase(At, TEXT("https://")))
+	if (RtStartsWithNoCase(At, TEXT("https://")))
 	{
 		At = TEXT("wss://") + At.RightChop(8);
 	}
-	else if (StartsWithNoCase(At, TEXT("http://")))
+	else if (RtStartsWithNoCase(At, TEXT("http://")))
 	{
 		At = TEXT("ws://") + At.RightChop(7);
 	}
 
-	const bool bSecure = StartsWithNoCase(At, TEXT("wss://"));
-	if (!bSecure && !StartsWithNoCase(At, TEXT("ws://")))
+	const bool bSecure = RtStartsWithNoCase(At, TEXT("wss://"));
+	if (!bSecure && !RtStartsWithNoCase(At, TEXT("ws://")))
 	{
 		return FString();
 	}
@@ -267,7 +267,7 @@ FString FMantlePlaceRealtimeLogic::UserIdOf(const FString& AccessToken)
 	const FString Json = FString(FUTF8ToTCHAR(reinterpret_cast<const ANSICHAR*>(Bytes.GetData())).Get());
 
 	TSharedPtr<FJsonObject> Claims;
-	return ParseObject(Json, Claims) ? StringField(Claims, TEXT("sub")) : FString();
+	return RtParseObject(Json, Claims) ? RtStringField(Claims, TEXT("sub")) : FString();
 }
 
 bool FMantlePlaceRealtimeLogic::IsRefusal(const FString& Reason)
@@ -321,14 +321,14 @@ FString FMantlePlaceRealtimeLogic::Join(
 	const TSharedRef<FJsonObject> Payload = MakeShared<FJsonObject>();
 	Payload->SetObjectField(TEXT("config"), Config);
 	Payload->SetStringField(TEXT("access_token"), AccessToken);
-	return Frame(WireTopic, TEXT("phx_join"), JoinRef, JoinRef, Payload);
+	return FRtrame(WireTopic, TEXT("phx_join"), JoinRef, JoinRef, Payload);
 }
 
 FString FMantlePlaceRealtimeLogic::Track(
 	const FString& WireTopic, const FString& JoinRef, const FString& Ref, const FString& PresenceJson)
 {
 	TSharedPtr<FJsonObject> Entry;
-	if (!ParseObject(PresenceJson, Entry))
+	if (!RtParseObject(PresenceJson, Entry))
 	{
 		Entry = MakeShared<FJsonObject>();
 	}
@@ -336,7 +336,7 @@ FString FMantlePlaceRealtimeLogic::Track(
 	Payload->SetStringField(TEXT("type"), TEXT("presence"));
 	Payload->SetStringField(TEXT("event"), TEXT("track"));
 	Payload->SetObjectField(TEXT("payload"), Entry);
-	return Frame(WireTopic, TEXT("presence"), Ref, JoinRef, Payload);
+	return FRtrame(WireTopic, TEXT("presence"), Ref, JoinRef, Payload);
 }
 
 FString FMantlePlaceRealtimeLogic::Untrack(const FString& WireTopic, const FString& JoinRef, const FString& Ref)
@@ -344,12 +344,12 @@ FString FMantlePlaceRealtimeLogic::Untrack(const FString& WireTopic, const FStri
 	const TSharedRef<FJsonObject> Payload = MakeShared<FJsonObject>();
 	Payload->SetStringField(TEXT("type"), TEXT("presence"));
 	Payload->SetStringField(TEXT("event"), TEXT("untrack"));
-	return Frame(WireTopic, TEXT("presence"), Ref, JoinRef, Payload);
+	return FRtrame(WireTopic, TEXT("presence"), Ref, JoinRef, Payload);
 }
 
 FString FMantlePlaceRealtimeLogic::Leave(const FString& WireTopic, const FString& JoinRef, const FString& Ref)
 {
-	return Frame(WireTopic, TEXT("phx_leave"), Ref, JoinRef, MakeShared<FJsonObject>());
+	return FRtrame(WireTopic, TEXT("phx_leave"), Ref, JoinRef, MakeShared<FJsonObject>());
 }
 
 FString FMantlePlaceRealtimeLogic::AccessToken(
@@ -357,38 +357,38 @@ FString FMantlePlaceRealtimeLogic::AccessToken(
 {
 	const TSharedRef<FJsonObject> Payload = MakeShared<FJsonObject>();
 	Payload->SetStringField(TEXT("access_token"), AccessToken);
-	return Frame(WireTopic, TEXT("access_token"), Ref, JoinRef, Payload);
+	return FRtrame(WireTopic, TEXT("access_token"), Ref, JoinRef, Payload);
 }
 
 FString FMantlePlaceRealtimeLogic::Heartbeat(const FString& Ref)
 {
-	return Frame(SocketTopic(), TEXT("heartbeat"), Ref, TOptional<FString>(), MakeShared<FJsonObject>());
+	return FRtrame(SocketTopic(), TEXT("heartbeat"), Ref, TOptional<FString>(), MakeShared<FJsonObject>());
 }
 
-FMantlePlaceRealtimeMessage FMantlePlaceRealtimeLogic::Decode(const FString& Frame)
+FMantlePlaceRealtimeMessage FMantlePlaceRealtimeLogic::Decode(const FString& FRtrame)
 {
 	TSharedPtr<FJsonObject> Root;
-	if (!ParseObject(Frame, Root))
+	if (!RtParseObject(FRtrame, Root))
 	{
-		return UnreadableMessage(FString(), FString());
+		return RtUnreadableMessage(FString(), FString());
 	}
 
-	const FString Topic = StringField(Root, TEXT("topic"));
-	const FString Name = StringField(Root, TEXT("event"));
-	const TSharedPtr<FJsonObject> Payload = ObjectField(Root, TEXT("payload"));
+	const FString Topic = RtStringField(Root, TEXT("topic"));
+	const FString Name = RtStringField(Root, TEXT("event"));
+	const TSharedPtr<FJsonObject> Payload = RtObjectField(Root, TEXT("payload"));
 
 	FMantlePlaceRealtimeMessage Message;
 	Message.Topic = Topic;
 	Message.Event = Name;
-	Message.Ref = RefOf(Root, TEXT("ref"));
-	Message.JoinRef = RefOf(Root, TEXT("join_ref"));
-	Message.PayloadJson = Payload.IsValid() ? Serialize(Payload.ToSharedRef()) : FString(TEXT("{}"));
+	Message.Ref = RtRefOf(Root, TEXT("ref"));
+	Message.JoinRef = RtRefOf(Root, TEXT("join_ref"));
+	Message.PayloadJson = Payload.IsValid() ? RtSerialize(Payload.ToSharedRef()) : FString(TEXT("{}"));
 
 	if (Name == TEXT("phx_reply"))
 	{
 		Message.Kind = EMantlePlaceRealtimeMessageKind::Reply;
-		Message.bOk = StringField(Payload, TEXT("status")) == TEXT("ok");
-		Message.Reason = Message.bOk ? FString() : ReasonOf(Payload);
+		Message.bOk = RtStringField(Payload, TEXT("status")) == TEXT("ok");
+		Message.Reason = Message.bOk ? FString() : RtReasonOf(Payload);
 		return Message;
 	}
 
@@ -407,9 +407,9 @@ FMantlePlaceRealtimeMessage FMantlePlaceRealtimeLogic::Decode(const FString& Fra
 
 	if (Name == TEXT("system"))
 	{
-		if (StringField(Payload, TEXT("status")) == TEXT("error"))
+		if (RtStringField(Payload, TEXT("status")) == TEXT("error"))
 		{
-			const FString Text = StringField(Payload, TEXT("message"));
+			const FString Text = RtStringField(Payload, TEXT("message"));
 			Message.Kind = EMantlePlaceRealtimeMessageKind::ChannelError;
 			Message.Reason = Text.IsEmpty() ? FString(TEXT("The channel failed.")) : Text;
 		}
@@ -422,19 +422,19 @@ FMantlePlaceRealtimeMessage FMantlePlaceRealtimeLogic::Decode(const FString& Fra
 
 	if (Name == TEXT("postgres_changes"))
 	{
-		const TSharedPtr<FJsonObject> Data = ObjectField(Payload, TEXT("data"));
-		const TSharedPtr<FJsonObject> Record = ObjectField(Data, TEXT("record"));
+		const TSharedPtr<FJsonObject> Data = RtObjectField(Payload, TEXT("data"));
+		const TSharedPtr<FJsonObject> Record = RtObjectField(Data, TEXT("record"));
 		if (!Data.IsValid() || !Record.IsValid())
 		{
-			return UnreadableMessage(Topic, Name);
+			return RtUnreadableMessage(Topic, Name);
 		}
 
-		const TSharedPtr<FJsonObject> Old = ObjectField(Data, TEXT("old_record"));
+		const TSharedPtr<FJsonObject> Old = RtObjectField(Data, TEXT("old_record"));
 		FMantlePlaceRealtimeRowChange Change;
-		Change.Table = StringField(Data, TEXT("table"));
-		Change.Type = StringField(Data, TEXT("type"));
-		Change.RecordJson = Serialize(Record.ToSharedRef());
-		Change.OldRecordJson = Old.IsValid() ? Serialize(Old.ToSharedRef()) : FString(TEXT("{}"));
+		Change.Table = RtStringField(Data, TEXT("table"));
+		Change.Type = RtStringField(Data, TEXT("type"));
+		Change.RecordJson = RtSerialize(Record.ToSharedRef());
+		Change.OldRecordJson = Old.IsValid() ? RtSerialize(Old.ToSharedRef()) : FString(TEXT("{}"));
 		Message.Kind = EMantlePlaceRealtimeMessageKind::RowChange;
 		Message.Change = Change;
 		return Message;
@@ -458,14 +458,14 @@ bool FMantlePlaceRealtimeLogic::ParsePublished(
 	}
 
 	TSharedPtr<FJsonObject> Root;
-	if (!ParseObject(Body, Root))
+	if (!RtParseObject(Body, Root))
 	{
 		OutWhyNot = TEXT("the platform's answer was not JSON");
 		return false;
 	}
 
-	const FString Url = StringField(Root, TEXT("url"));
-	const FString Key = StringField(Root, TEXT("publishableKey"));
+	const FString Url = RtStringField(Root, TEXT("url"));
+	const FString Key = RtStringField(Root, TEXT("publishableKey"));
 	if (Url.TrimStartAndEnd().IsEmpty() || Key.TrimStartAndEnd().IsEmpty())
 	{
 		OutWhyNot = TEXT("the platform's answer did not carry both a url and a publishableKey");

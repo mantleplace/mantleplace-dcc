@@ -12,14 +12,14 @@
 
 namespace
 {
-using FStatuses = FMantlePlaceExportStatuses;
-using FTransitions = FMantlePlaceExportTransitions;
-using FLifecycle = FMantlePlaceExportLifecycle;
-using EStatus = EMantlePlaceExportStatus;
+using FLcTStatuses = FMantlePlaceExportStatuses;
+using FLcTTransitions = FMantlePlaceExportTransitions;
+using FLcTLifecycle = FMantlePlaceExportLifecycle;
+using ELcTStatus = EMantlePlaceExportStatus;
 
-const FString Connection = TEXT("unreal-0123456789abcdef");
+const FString LcTConnection = TEXT("unreal-0123456789abcdef");
 
-FString CamelExport(const FString& Status = TEXT("sent"), const FString& Conn = Connection)
+FString LcTCamelExport(const FString& Status = TEXT("sent"), const FString& Conn = LcTConnection)
 {
 	FString Text = TEXT(R"j({
   "id": "exp-1",
@@ -41,7 +41,7 @@ FString CamelExport(const FString& Status = TEXT("sent"), const FString& Conn = 
 	return Text;
 }
 
-FString SnakeExport(const FString& Status = TEXT("sent"), const FString& Conn = Connection, const FString& Host = TEXT("unreal"))
+FString SnakeExport(const FString& Status = TEXT("sent"), const FString& Conn = LcTConnection, const FString& Host = TEXT("unreal"))
 {
 	FString Text = TEXT(R"j({
   "id": "exp-1",
@@ -68,31 +68,31 @@ FString SnakeExport(const FString& Status = TEXT("sent"), const FString& Conn = 
 
 struct FMove
 {
-	EStatus From;
+	ELcTStatus From;
 	const TCHAR* Move;
 };
 
 const TArray<FMove>& Allowed()
 {
 	static const TArray<FMove> Moves = {
-		{EStatus::Sent, TEXT("received")},
-		{EStatus::Received, TEXT("waiting_for_bundle")},
-		{EStatus::Received, TEXT("awaiting_options")},
-		{EStatus::WaitingForBundle, TEXT("awaiting_options")},
-		{EStatus::AwaitingOptions, TEXT("start")},
-		{EStatus::AwaitingOptions, TEXT("progress")},
-		{EStatus::AwaitingOptions, TEXT("cancelled")},
-		{EStatus::Importing, TEXT("progress")},
-		{EStatus::Importing, TEXT("imported")},
-		{EStatus::Sent, TEXT("failed")},
-		{EStatus::Received, TEXT("failed")},
-		{EStatus::WaitingForBundle, TEXT("failed")},
-		{EStatus::AwaitingOptions, TEXT("failed")},
-		{EStatus::Importing, TEXT("failed")}};
+		{ELcTStatus::Sent, TEXT("received")},
+		{ELcTStatus::Received, TEXT("waiting_for_bundle")},
+		{ELcTStatus::Received, TEXT("awaiting_options")},
+		{ELcTStatus::WaitingForBundle, TEXT("awaiting_options")},
+		{ELcTStatus::AwaitingOptions, TEXT("start")},
+		{ELcTStatus::AwaitingOptions, TEXT("progress")},
+		{ELcTStatus::AwaitingOptions, TEXT("cancelled")},
+		{ELcTStatus::Importing, TEXT("progress")},
+		{ELcTStatus::Importing, TEXT("imported")},
+		{ELcTStatus::Sent, TEXT("failed")},
+		{ELcTStatus::Received, TEXT("failed")},
+		{ELcTStatus::WaitingForBundle, TEXT("failed")},
+		{ELcTStatus::AwaitingOptions, TEXT("failed")},
+		{ELcTStatus::Importing, TEXT("failed")}};
 	return Moves;
 }
 
-bool IsAllowed(EStatus From, const FString& Move)
+bool IsAllowed(ELcTStatus From, const FString& Move)
 {
 	for (const FMove& Entry : Allowed())
 	{
@@ -106,14 +106,14 @@ bool IsAllowed(EStatus From, const FString& Move)
 
 FMantlePlaceExportTransition Make(const FString& Move)
 {
-	if (Move == TEXT("received")) return FTransitions::Received();
-	if (Move == TEXT("waiting_for_bundle")) return FTransitions::WaitingForBundle();
-	if (Move == TEXT("awaiting_options")) return FTransitions::AwaitingOptions();
-	if (Move == TEXT("start")) return FTransitions::StartImport();
-	if (Move == TEXT("progress")) return FTransitions::ReportProgress(40);
-	if (Move == TEXT("imported")) return FTransitions::Imported();
-	if (Move == TEXT("cancelled")) return FTransitions::Cancelled();
-	return FTransitions::Failed(TEXT("disk_full"), TOptional<FString>(TEXT("Out of space.")));
+	if (Move == TEXT("received")) return FLcTTransitions::Received();
+	if (Move == TEXT("waiting_for_bundle")) return FLcTTransitions::WaitingForBundle();
+	if (Move == TEXT("awaiting_options")) return FLcTTransitions::AwaitingOptions();
+	if (Move == TEXT("start")) return FLcTTransitions::StartImport();
+	if (Move == TEXT("progress")) return FLcTTransitions::ReportProgress(40);
+	if (Move == TEXT("imported")) return FLcTTransitions::Imported();
+	if (Move == TEXT("cancelled")) return FLcTTransitions::Cancelled();
+	return FLcTTransitions::Failed(TEXT("disk_full"), TOptional<FString>(TEXT("Out of space.")));
 }
 
 const TArray<FString>& Moves()
@@ -157,17 +157,17 @@ bool FMantlePlaceExportParsingTest::RunTest(const FString& Parameters)
 {
 	FMantlePlaceHostExport FromRoute;
 	FMantlePlaceHostExport FromChange;
-	TestTrue(TEXT("the route's spelling reads"), FMantlePlaceHostExports::TryParse(CamelExport(), FromRoute).IsEmpty());
+	TestTrue(TEXT("the route's spelling reads"), FMantlePlaceHostExports::TryParse(LcTCamelExport(), FromRoute).IsEmpty());
 	TestTrue(TEXT("the change's spelling reads"), FMantlePlaceHostExports::TryParse(SnakeExport(), FromChange).IsEmpty());
 	TestTrue(TEXT("and they are the same value"), FromRoute == FromChange);
 	TestEqual(TEXT("id"), FromRoute.Id, FString(TEXT("exp-1")));
 	TestEqual(TEXT("order id"), FromRoute.OrderId, FString(TEXT("ord-1")));
 	TestEqual(TEXT("host"), FromRoute.Host, FString(TEXT("unreal")));
-	TestEqual(TEXT("target connection id"), FromRoute.TargetConnectionId, Connection);
+	TestEqual(TEXT("target connection id"), FromRoute.TargetConnectionId, LcTConnection);
 	TestEqual(TEXT("target document"), FromRoute.TargetDocument.Get(FString()), FString(TEXT("Site")));
 	TestEqual(TEXT("target machine"), FromRoute.TargetMachine.Get(FString()), FString(TEXT("DESK-7")));
 	TestEqual(TEXT("target plugin version"), FromRoute.TargetPluginVersion.Get(FString()), FString(TEXT("0.2.0")));
-	TestTrue(TEXT("status"), FromRoute.Status == EStatus::Sent);
+	TestTrue(TEXT("status"), FromRoute.Status == ELcTStatus::Sent);
 	TestFalse(TEXT("no progress outside importing"), FromRoute.Progress.IsSet());
 	TestFalse(TEXT("not ended"), FromRoute.EndedAt.IsSet());
 	TestEqual(TEXT("created at, as written"), FromRoute.CreatedAt, FString(TEXT("2026-10-27T10:00:00.000Z")));
@@ -191,9 +191,9 @@ bool FMantlePlaceExportParsingTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("ended at"), A.EndedAt.Get(FString()), FString(TEXT("c")));
 	TestFalse(TEXT("a null target document is none"), A.TargetDocument.IsSet());
 
-	for (const EStatus Status : FStatuses::All())
+	for (const ELcTStatus Status : FLcTStatuses::All())
 	{
-		const FString Wire = FStatuses::ToWire(Status);
+		const FString Wire = FLcTStatuses::ToWire(Status);
 		FMantlePlaceHostExport Export;
 		TestTrue(*FString::Printf(TEXT("%s reads"), *Wire), FMantlePlaceHostExports::TryParse(SnakeExport(Wire), Export).IsEmpty());
 		TestTrue(*FString::Printf(TEXT("%s is itself"), *Wire), Export.Status == Status);
@@ -205,14 +205,14 @@ bool FMantlePlaceExportParsingTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("a non-object is refused"), FMantlePlaceHostExports::TryParse(TEXT("[]"), Ignored).IsEmpty());
 	TestFalse(TEXT("a row with no id is refused"), FMantlePlaceHostExports::TryParse(TEXT("{ \"status\": \"sent\" }"), Ignored).IsEmpty());
 
-	const FString List = TEXT(R"j({ "exports": [ )j") + CamelExport() + TEXT(", ") + CamelExport(TEXT("exploded")) + TEXT(", ")
-		+ CamelExport(TEXT("received")) + TEXT(R"j( ], "extra": 1 })j");
+	const FString List = TEXT(R"j({ "exports": [ )j") + LcTCamelExport() + TEXT(", ") + LcTCamelExport(TEXT("exploded")) + TEXT(", ")
+		+ LcTCamelExport(TEXT("received")) + TEXT(R"j( ], "extra": 1 })j");
 	TArray<FMantlePlaceHostExport> Exports;
 	TestTrue(TEXT("the list reads"), FMantlePlaceHostExports::TryParseList(List, Exports).IsEmpty());
 	TestEqual(TEXT("the row with a status it does not know is left out"), Exports.Num(), 2);
 	if (Exports.Num() == 2)
 	{
-		TestTrue(TEXT("in order"), Exports[1].Status == EStatus::Received);
+		TestTrue(TEXT("in order"), Exports[1].Status == ELcTStatus::Received);
 	}
 	TArray<FMantlePlaceHostExport> None;
 	TestFalse(TEXT("no exports key is refused"), FMantlePlaceHostExports::TryParseList(TEXT("{ \"nothing\": [] }"), None).IsEmpty());
@@ -221,15 +221,15 @@ bool FMantlePlaceExportParsingTest::RunTest(const FString& Parameters)
 	FMantlePlaceHostExport Other;
 	FMantlePlaceHostExport Mine;
 	FMantlePlaceHostExport OtherHost;
-	FMantlePlaceHostExports::TryParse(CamelExport(TEXT("sent"), TEXT("unreal-someone-else")), Other);
+	FMantlePlaceHostExports::TryParse(LcTCamelExport(TEXT("sent"), TEXT("unreal-someone-else")), Other);
 	FMantlePlaceHostExports::TryParse(SnakeExport(), Mine);
-	FMantlePlaceHostExports::TryParse(SnakeExport(TEXT("sent"), Connection, TEXT("revit")), OtherHost);
-	TestTrue(TEXT("mine is acted on"), Mine.IsFor(Connection));
-	TestFalse(TEXT("another connection's is not"), Other.IsFor(Connection));
+	FMantlePlaceHostExports::TryParse(SnakeExport(TEXT("sent"), LcTConnection, TEXT("revit")), OtherHost);
+	TestTrue(TEXT("mine is acted on"), Mine.IsFor(LcTConnection));
+	TestFalse(TEXT("another connection's is not"), Other.IsFor(LcTConnection));
 	TestFalse(TEXT("no id matches nothing"), Mine.IsFor(FString()));
 	TestFalse(TEXT("ids compare exactly"), Mine.IsFor(TEXT("UNREAL-0123456789ABCDEF")));
-	TestEqual(TEXT("only mine survives a filter"), FMantlePlaceHostExports::ForConnection({Other, Mine, Other}, Connection).Num(), 1);
-	TestFalse(TEXT("an export for another host is not Unreal's"), OtherHost.IsFor(Connection));
+	TestEqual(TEXT("only mine survives a filter"), FMantlePlaceHostExports::ForConnection({Other, Mine, Other}, LcTConnection).Num(), 1);
+	TestFalse(TEXT("an export for another host is not Unreal's"), OtherHost.IsFor(LcTConnection));
 	return true;
 }
 
@@ -240,95 +240,95 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FMantlePlaceExportLifecycleTest::RunTest(const FString& Parameters)
 {
-	for (const EStatus From : FStatuses::All())
+	for (const ELcTStatus From : FLcTStatuses::All())
 	{
 		for (const FString& Move : Moves())
 		{
-			const FString Verdict = FLifecycle::Check(From, Make(Move));
+			const FString Verdict = FLcTLifecycle::Check(From, Make(Move));
 			TestEqual(
-				*FString::Printf(TEXT("%s -> %s: %s"), FStatuses::ToWire(From), *Move, Verdict.IsEmpty() ? TEXT("allowed") : *Verdict),
+				*FString::Printf(TEXT("%s -> %s: %s"), FLcTStatuses::ToWire(From), *Move, Verdict.IsEmpty() ? TEXT("allowed") : *Verdict),
 				Verdict.IsEmpty(),
 				IsAllowed(From, Move));
 		}
 	}
 
-	for (const EStatus Terminal : {EStatus::Imported, EStatus::Failed, EStatus::Cancelled})
+	for (const ELcTStatus Terminal : {ELcTStatus::Imported, ELcTStatus::Failed, ELcTStatus::Cancelled})
 	{
-		TestTrue(*FString::Printf(TEXT("%s is terminal"), FStatuses::ToWire(Terminal)), FStatuses::IsTerminal(Terminal));
+		TestTrue(*FString::Printf(TEXT("%s is terminal"), FLcTStatuses::ToWire(Terminal)), FLcTStatuses::IsTerminal(Terminal));
 		for (const FString& Move : Moves())
 		{
-			TestFalse(*FString::Printf(TEXT("%s -> %s refused"), FStatuses::ToWire(Terminal), *Move), FLifecycle::Check(Terminal, Make(Move)).IsEmpty());
+			TestFalse(*FString::Printf(TEXT("%s -> %s refused"), FLcTStatuses::ToWire(Terminal), *Move), FLcTLifecycle::Check(Terminal, Make(Move)).IsEmpty());
 		}
 	}
-	TestFalse(TEXT("importing is not terminal"), FStatuses::IsTerminal(EStatus::Importing));
+	TestFalse(TEXT("importing is not terminal"), FLcTStatuses::IsTerminal(ELcTStatus::Importing));
 
 	FMantlePlaceExportTransition SentMove;
-	SentMove.Status = EStatus::Sent;
-	TestFalse(TEXT("a plugin never sends sent"), FLifecycle::Check(EStatus::Sent, SentMove).IsEmpty());
+	SentMove.Status = ELcTStatus::Sent;
+	TestFalse(TEXT("a plugin never sends sent"), FLcTLifecycle::Check(ELcTStatus::Sent, SentMove).IsEmpty());
 
-	TestFalse(TEXT("importing without progress is refused"), FLifecycle::Check(EStatus::Importing, FTransitions::StartImport()).IsEmpty());
-	TestTrue(TEXT("0 is a progress"), FLifecycle::Check(EStatus::Importing, FTransitions::ReportProgress(0)).IsEmpty());
-	TestTrue(TEXT("100 is a progress"), FLifecycle::Check(EStatus::Importing, FTransitions::ReportProgress(100)).IsEmpty());
-	TestFalse(TEXT("-1 is out of range"), FLifecycle::Check(EStatus::Importing, FTransitions::ReportProgress(-1)).IsEmpty());
-	TestFalse(TEXT("101 is out of range"), FLifecycle::Check(EStatus::Importing, FTransitions::ReportProgress(101)).IsEmpty());
+	TestFalse(TEXT("importing without progress is refused"), FLcTLifecycle::Check(ELcTStatus::Importing, FLcTTransitions::StartImport()).IsEmpty());
+	TestTrue(TEXT("0 is a progress"), FLcTLifecycle::Check(ELcTStatus::Importing, FLcTTransitions::ReportProgress(0)).IsEmpty());
+	TestTrue(TEXT("100 is a progress"), FLcTLifecycle::Check(ELcTStatus::Importing, FLcTTransitions::ReportProgress(100)).IsEmpty());
+	TestFalse(TEXT("-1 is out of range"), FLcTLifecycle::Check(ELcTStatus::Importing, FLcTTransitions::ReportProgress(-1)).IsEmpty());
+	TestFalse(TEXT("101 is out of range"), FLcTLifecycle::Check(ELcTStatus::Importing, FLcTTransitions::ReportProgress(101)).IsEmpty());
 
-	const EStatus From = EStatus::Importing;
+	const ELcTStatus From = ELcTStatus::Importing;
 	const TOptional<FString> NoMessage;
-	TestTrue(TEXT("a code, no message"), FLifecycle::Check(From, FTransitions::Failed(TEXT("ok_code_1"), NoMessage)).IsEmpty());
-	TestTrue(TEXT("64 characters"), FLifecycle::Check(From, FTransitions::Failed(FString::ChrN(64, TEXT('a')), NoMessage)).IsEmpty());
+	TestTrue(TEXT("a code, no message"), FLcTLifecycle::Check(From, FLcTTransitions::Failed(TEXT("ok_code_1"), NoMessage)).IsEmpty());
+	TestTrue(TEXT("64 characters"), FLcTLifecycle::Check(From, FLcTTransitions::Failed(FString::ChrN(64, TEXT('a')), NoMessage)).IsEmpty());
 	FMantlePlaceExportTransition NoReason;
-	NoReason.Status = EStatus::Failed;
+	NoReason.Status = ELcTStatus::Failed;
 	NoReason.Message = FString(TEXT("words"));
-	TestFalse(TEXT("no reason"), FLifecycle::Check(From, NoReason).IsEmpty());
-	TestFalse(TEXT("empty reason"), FLifecycle::Check(From, FTransitions::Failed(FString(), TOptional<FString>(TEXT("words")))).IsEmpty());
-	TestFalse(TEXT("65 characters"), FLifecycle::Check(From, FTransitions::Failed(FString::ChrN(65, TEXT('a')), NoMessage)).IsEmpty());
-	TestFalse(TEXT("upper case"), FLifecycle::Check(From, FTransitions::Failed(TEXT("Upper"), NoMessage)).IsEmpty());
-	TestFalse(TEXT("a space"), FLifecycle::Check(From, FTransitions::Failed(TEXT("has space"), NoMessage)).IsEmpty());
-	TestFalse(TEXT("a dash"), FLifecycle::Check(From, FTransitions::Failed(TEXT("dash-ed"), NoMessage)).IsEmpty());
-	TestFalse(TEXT("free text"), FLifecycle::Check(From, FTransitions::Failed(TEXT("The disk is full."), NoMessage)).IsEmpty());
-	TestFalse(TEXT("non-ASCII"), FLifecycle::Check(From, FTransitions::Failed(FString(TEXT("café")), NoMessage)).IsEmpty());
-	TestFalse(TEXT("a trailing newline"), FLifecycle::Check(From, FTransitions::Failed(TEXT("ok\n"), NoMessage)).IsEmpty());
+	TestFalse(TEXT("no reason"), FLcTLifecycle::Check(From, NoReason).IsEmpty());
+	TestFalse(TEXT("empty reason"), FLcTLifecycle::Check(From, FLcTTransitions::Failed(FString(), TOptional<FString>(TEXT("words")))).IsEmpty());
+	TestFalse(TEXT("65 characters"), FLcTLifecycle::Check(From, FLcTTransitions::Failed(FString::ChrN(65, TEXT('a')), NoMessage)).IsEmpty());
+	TestFalse(TEXT("upper case"), FLcTLifecycle::Check(From, FLcTTransitions::Failed(TEXT("Upper"), NoMessage)).IsEmpty());
+	TestFalse(TEXT("a space"), FLcTLifecycle::Check(From, FLcTTransitions::Failed(TEXT("has space"), NoMessage)).IsEmpty());
+	TestFalse(TEXT("a dash"), FLcTLifecycle::Check(From, FLcTTransitions::Failed(TEXT("dash-ed"), NoMessage)).IsEmpty());
+	TestFalse(TEXT("free text"), FLcTLifecycle::Check(From, FLcTTransitions::Failed(TEXT("The disk is full."), NoMessage)).IsEmpty());
+	TestFalse(TEXT("non-ASCII"), FLcTLifecycle::Check(From, FLcTTransitions::Failed(FString(TEXT("café")), NoMessage)).IsEmpty());
+	TestFalse(TEXT("a trailing newline"), FLcTLifecycle::Check(From, FLcTTransitions::Failed(TEXT("ok\n"), NoMessage)).IsEmpty());
 
 	for (const FString& Web : {FString(TEXT("not_received")), FString(TEXT("host_disconnected"))})
 	{
-		const FString Verdict = FLifecycle::Check(EStatus::Received, FTransitions::Failed(Web, TOptional<FString>(TEXT("x"))));
+		const FString Verdict = FLcTLifecycle::Check(ELcTStatus::Received, FLcTTransitions::Failed(Web, TOptional<FString>(TEXT("x"))));
 		TestFalse(*FString::Printf(TEXT("%s refused"), *Web), Verdict.IsEmpty());
 		TestTrue(*FString::Printf(TEXT("%s says whose it is"), *Web), Verdict.Contains(TEXT("web")));
 	}
-	TestEqual(TEXT("and there are two"), FLifecycle::WebOnlyReasons().Num(), 2);
+	TestEqual(TEXT("and there are two"), FLcTLifecycle::WebOnlyReasons().Num(), 2);
 
-	const FMantlePlaceExportTransition Cut = FTransitions::Failed(TEXT("x_y"), TOptional<FString>(FString::ChrN(5000, TEXT('m'))));
+	const FMantlePlaceExportTransition Cut = FLcTTransitions::Failed(TEXT("x_y"), TOptional<FString>(FString::ChrN(5000, TEXT('m'))));
 	TestEqual(TEXT("cut to 1000"), Cut.Message.Get(FString()).Len(), 1000);
-	TestTrue(TEXT("and allowed"), FLifecycle::Check(EStatus::Importing, Cut).IsEmpty());
+	TestTrue(TEXT("and allowed"), FLcTLifecycle::Check(ELcTStatus::Importing, Cut).IsEmpty());
 	FMantlePlaceExportTransition Long;
-	Long.Status = EStatus::Failed;
+	Long.Status = ELcTStatus::Failed;
 	Long.Reason = FString(TEXT("x_y"));
 	Long.Message = FString::ChrN(1001, TEXT('m'));
-	TestFalse(TEXT("a hand-built longer one is refused"), FLifecycle::Check(EStatus::Importing, Long).IsEmpty());
+	TestFalse(TEXT("a hand-built longer one is refused"), FLcTLifecycle::Check(ELcTStatus::Importing, Long).IsEmpty());
 
-	const FMantlePlaceExportTransition Unsupported = FTransitions::UnsupportedVersion(TEXT("too new"));
-	TestTrue(TEXT("unsupported is failed"), Unsupported.Status == EStatus::Failed);
+	const FMantlePlaceExportTransition Unsupported = FLcTTransitions::UnsupportedVersion(TEXT("too new"));
+	TestTrue(TEXT("unsupported is failed"), Unsupported.Status == ELcTStatus::Failed);
 	TestEqual(TEXT("with that code"), Unsupported.Reason.Get(FString()), FString(TEXT("unsupported_version")));
 	TestEqual(TEXT("and the words"), Unsupported.Message.Get(FString()), FString(TEXT("too new")));
-	for (const EStatus Before : {EStatus::Sent, EStatus::Received, EStatus::WaitingForBundle, EStatus::AwaitingOptions})
+	for (const ELcTStatus Before : {ELcTStatus::Sent, ELcTStatus::Received, ELcTStatus::WaitingForBundle, ELcTStatus::AwaitingOptions})
 	{
-		TestTrue(*FString::Printf(TEXT("allowed from %s"), FStatuses::ToWire(Before)), FLifecycle::Check(Before, Unsupported).IsEmpty());
+		TestTrue(*FString::Printf(TEXT("allowed from %s"), FLcTStatuses::ToWire(Before)), FLcTLifecycle::Check(Before, Unsupported).IsEmpty());
 	}
 
-	TestEqual(TEXT("received keys"), SortedKeys(FLifecycle::BuildBody(Connection, FTransitions::Received())), FString(TEXT("connectionId,status")));
-	TestEqual(TEXT("the first importing call sends no progress"), SortedKeys(FLifecycle::BuildBody(Connection, FTransitions::StartImport())), FString(TEXT("connectionId,status")));
-	TestEqual(TEXT("a progress report"), SortedKeys(FLifecycle::BuildBody(Connection, FTransitions::ReportProgress(0))), FString(TEXT("connectionId,progress,status")));
-	TestEqual(TEXT("a failure"), SortedKeys(FLifecycle::BuildBody(Connection, FTransitions::Failed(TEXT("a_b"), TOptional<FString>(TEXT("words"))))), FString(TEXT("connectionId,message,reason,status")));
-	TestEqual(TEXT("a failure with no message"), SortedKeys(FLifecycle::BuildBody(Connection, FTransitions::Failed(TEXT("a_b"), NoMessage))), FString(TEXT("connectionId,reason,status")));
+	TestEqual(TEXT("received keys"), SortedKeys(FLcTLifecycle::BuildBody(LcTConnection, FLcTTransitions::Received())), FString(TEXT("connectionId,status")));
+	TestEqual(TEXT("the first importing call sends no progress"), SortedKeys(FLcTLifecycle::BuildBody(LcTConnection, FLcTTransitions::StartImport())), FString(TEXT("connectionId,status")));
+	TestEqual(TEXT("a progress report"), SortedKeys(FLcTLifecycle::BuildBody(LcTConnection, FLcTTransitions::ReportProgress(0))), FString(TEXT("connectionId,progress,status")));
+	TestEqual(TEXT("a failure"), SortedKeys(FLcTLifecycle::BuildBody(LcTConnection, FLcTTransitions::Failed(TEXT("a_b"), TOptional<FString>(TEXT("words"))))), FString(TEXT("connectionId,message,reason,status")));
+	TestEqual(TEXT("a failure with no message"), SortedKeys(FLcTLifecycle::BuildBody(LcTConnection, FLcTTransitions::Failed(TEXT("a_b"), NoMessage))), FString(TEXT("connectionId,reason,status")));
 
-	const TSharedPtr<FJsonObject> Progress = ParseJson(FLifecycle::BuildBody(Connection, FTransitions::ReportProgress(55)));
+	const TSharedPtr<FJsonObject> Progress = ParseJson(FLcTLifecycle::BuildBody(LcTConnection, FLcTTransitions::ReportProgress(55)));
 	if (TestTrue(TEXT("the progress body is an object"), Progress.IsValid()))
 	{
 		TestEqual(TEXT("wire status"), Progress->GetStringField(TEXT("status")), FString(TEXT("importing")));
 		TestEqual(TEXT("progress is a number"), static_cast<int32>(Progress->GetNumberField(TEXT("progress"))), 55);
-		TestEqual(TEXT("connection id"), Progress->GetStringField(TEXT("connectionId")), Connection);
+		TestEqual(TEXT("connection id"), Progress->GetStringField(TEXT("connectionId")), LcTConnection);
 	}
-	const TSharedPtr<FJsonObject> Waiting = ParseJson(FLifecycle::BuildBody(Connection, FTransitions::WaitingForBundle()));
+	const TSharedPtr<FJsonObject> Waiting = ParseJson(FLcTLifecycle::BuildBody(LcTConnection, FLcTTransitions::WaitingForBundle()));
 	if (TestTrue(TEXT("the waiting body is an object"), Waiting.IsValid()))
 	{
 		TestEqual(TEXT("snake_case status"), Waiting->GetStringField(TEXT("status")), FString(TEXT("waiting_for_bundle")));
@@ -386,7 +386,7 @@ bool FMantlePlaceExportPacingTest::RunTest(const FString& Parameters)
 		*Now += 10000;
 		TestTrue(TEXT("over 100 reports"), Pacer.TryNext(250, Sent));
 		TestEqual(TEXT("as 100"), Sent, 100);
-		TestTrue(TEXT("which the lifecycle allows"), FLifecycle::Check(EStatus::Importing, FTransitions::ReportProgress(Sent)).IsEmpty());
+		TestTrue(TEXT("which the lifecycle allows"), FLcTLifecycle::Check(ELcTStatus::Importing, FLcTTransitions::ReportProgress(Sent)).IsEmpty());
 	}
 	return true;
 }
@@ -446,7 +446,7 @@ bool FMantlePlaceExportUnreadableTest::RunTest(const FString& Parameters)
 	{
 		TestEqual(TEXT("with the reason"), Refusal->Reason.Get(FString()), FString(TEXT("unsupported_version")));
 		TestFalse(TEXT("and words for the curator"), Refusal->Message.Get(FString()).IsEmpty());
-		TestTrue(TEXT("which the lifecycle allows"), FLifecycle::Check(EStatus::Received, Refusal.GetValue()).IsEmpty());
+		TestTrue(TEXT("which the lifecycle allows"), FLcTLifecycle::Check(ELcTStatus::Received, Refusal.GetValue()).IsEmpty());
 	}
 	TestFalse(TEXT("a readable one makes none"), B::RefuseUnreadable(TEXT("1.0.0")).IsSet());
 	return true;

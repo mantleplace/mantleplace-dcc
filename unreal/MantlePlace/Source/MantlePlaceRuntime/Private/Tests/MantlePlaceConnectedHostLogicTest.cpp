@@ -12,9 +12,9 @@
 
 namespace
 {
-using L = FMantlePlaceConnectedHostLogic;
+using ChTL = FMantlePlaceConnectedHostLogic;
 
-TSharedPtr<FJsonObject> ParseJson(const FString& Text)
+TSharedPtr<FJsonObject> ChTParseJson(const FString& Text)
 {
 	TSharedPtr<FJsonObject> Root;
 	const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Text);
@@ -30,7 +30,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FMantlePlaceConnectedHostPresenceTest::RunTest(const FString& Parameters)
 {
-	const FMantlePlaceConnectedHost Host = L::Announce(TEXT("5.8"), TEXT("0.9.1"), TEXT("Site"), TEXT("DESK-7"));
+	const FMantlePlaceConnectedHost Host = ChTL::Announce(TEXT("5.8"), TEXT("0.9.1"), TEXT("Site"), TEXT("DESK-7"));
 	TestEqual(TEXT("protocol"), Host.Protocol, 1);
 	TestEqual(TEXT("the unreal host"), Host.Host, FString(TEXT("unreal")));
 	TestEqual(TEXT("host version"), Host.HostVersion, FString(TEXT("5.8")));
@@ -38,8 +38,8 @@ bool FMantlePlaceConnectedHostPresenceTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("the open project"), Host.Document.IsSet() && Host.Document.GetValue() == TEXT("Site"));
 	TestEqual(TEXT("machine"), Host.Machine, FString(TEXT("DESK-7")));
 
-	TestFalse(TEXT("with no project open the document is none"), L::Announce(TEXT("5.8"), TEXT("0.9.1"), FString(), TEXT("m")).Document.IsSet());
-	TestFalse(TEXT("a blank project is none"), L::Announce(TEXT("5.8"), TEXT("0.9.1"), TEXT("  "), TEXT("m")).Document.IsSet());
+	TestFalse(TEXT("with no project open the document is none"), ChTL::Announce(TEXT("5.8"), TEXT("0.9.1"), FString(), TEXT("m")).Document.IsSet());
+	TestFalse(TEXT("a blank project is none"), ChTL::Announce(TEXT("5.8"), TEXT("0.9.1"), TEXT("  "), TEXT("m")).Document.IsSet());
 
 	TestEqual(TEXT("reads.min is the importer floor"), Host.ReadsMin, MantlePlaceMinSupportedManifestVersion);
 	TestEqual(TEXT("reads.maxMajor is the newest major the importer reads"), Host.ReadsMaxMajor, MantlePlaceNewestReadableManifestMajor);
@@ -49,7 +49,7 @@ bool FMantlePlaceConnectedHostPresenceTest::RunTest(const FString& Parameters)
 		TEXT("and it is at least the 2.x parse's own newest major"),
 		Host.ReadsMaxMajor >= MantlePlaceMaxSupportedManifestMajor);
 
-	const TSharedPtr<FJsonObject> Json = ParseJson(Host.ToJson());
+	const TSharedPtr<FJsonObject> Json = ChTParseJson(Host.ToJson());
 	TestTrue(TEXT("the payload serialises as JSON"), Json.IsValid());
 	if (Json.IsValid())
 	{
@@ -80,7 +80,7 @@ bool FMantlePlaceConnectedHostPresenceTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("and no other key"), Json->Values.Num(), 7);
 	}
 
-	const TSharedPtr<FJsonObject> None = ParseJson(L::Announce(TEXT("5.8"), TEXT("0.9.1"), FString(), TEXT("m")).ToJson());
+	const TSharedPtr<FJsonObject> None = ChTParseJson(ChTL::Announce(TEXT("5.8"), TEXT("0.9.1"), FString(), TEXT("m")).ToJson());
 	TestTrue(
 		TEXT("document is present and null when none is open"),
 		None.IsValid() && None->HasField(TEXT("document")) && None->GetField<EJson::None>(TEXT("document"))->IsNull());
@@ -95,18 +95,18 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(
 
 bool FMantlePlaceConnectedHostConnectionIdTest::RunTest(const FString& Parameters)
 {
-	TestEqual(TEXT("an id is stable for the launch"), L::ThisLaunchConnectionId(), L::ThisLaunchConnectionId());
+	TestEqual(TEXT("an id is stable for the launch"), ChTL::ThisLaunchConnectionId(), ChTL::ThisLaunchConnectionId());
 
 	TSet<FString> Seen;
 	for (int32 Index = 0; Index < 50; ++Index)
 	{
-		Seen.Add(L::NewConnectionId());
+		Seen.Add(ChTL::NewConnectionId());
 	}
 	TestEqual(TEXT("fifty launches, fifty ids"), Seen.Num(), 50);
 
-	const FString Id = L::ThisLaunchConnectionId();
+	const FString Id = ChTL::ThisLaunchConnectionId();
 	TestTrue(TEXT("1 to 200 characters"), Id.Len() >= 1 && Id.Len() <= 200);
-	TestTrue(TEXT("carries its prefix"), Id.StartsWith(L::ConnectionIdPrefix()));
+	TestTrue(TEXT("carries its prefix"), Id.StartsWith(ChTL::ConnectionIdPrefix()));
 	TestTrue(TEXT("starts with the host id and a hyphen"), Id.StartsWith(TEXT("unreal-")));
 	bool bSafe = true;
 	for (const TCHAR Char : Id)
