@@ -9,6 +9,8 @@ inline const FString MantlePlaceMinSupportedManifestVersion = TEXT("1.0.0");
 
 inline constexpr int32 MantlePlaceMaxSupportedManifestMajor = 2;
 
+inline constexpr int32 MantlePlaceNewestReadableManifestMajor = 3;
+
 struct FMantlePlaceManifestVersion
 {
 	bool bValid = false;
