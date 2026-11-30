@@ -24,7 +24,7 @@ Basemap/    Basemap.tif  Basemap.png  Basemap.usdz  Buildings.glb  Roads.csv
             Buildings, Roads, Pavement, Railways, Water, Landuse   (each .gpkg + .dxf)
 Records/    Parcels, Zoning, Floodplain, Wetlands, Soils, Heritage, Conservation, Habitat,
             Hydrography, Contamination   (each .gpkg + .dxf)
-Site/       Site.usdz  Site.ifc  Site.dxf
+Site/       Site.usdz  Site.ifc  Site.dxf  Site.dae
 ```
 
 - **Seven subject folders, no subfolders.** Every file sits directly in one of `Elevation`, `Imagery`, `Landcover`, `Materials`, `Basemap`, `Records` and `Site`.
@@ -62,7 +62,7 @@ Every data file belongs to one of two families, and its extension says which.
 | Family | Extensions | Coordinates | Unit |
 | --- | --- | --- | --- |
 | **Georeferenced** | `tif`, `gpkg`, `dxf`, `landxml`, `ifc` | Absolute, in the order's CRS; heights in the order's vertical datum | The order's: Imperial or Metric, as the order resolved it |
-| **Host-ready** | `glb`, `usdz`, `obj`, `png`, `csv` | Offsets in the local site frame (below) | Metres, on every order |
+| **Host-ready** | `glb`, `usdz`, `dae`, `obj`, `png`, `csv` | Offsets in the local site frame (below) | Metres, on every order |
 
 `Terrain.mtl` is the companion of `Terrain.obj`: text with no coordinates, in neither family, and it carries no level, so it is the same at every level. The manifest states both frames once (§9.4). No file name carries a unit, and no file carries a second frame.
 
@@ -100,7 +100,7 @@ Each host-ready format holds that frame in its own convention, which is fixed he
 
 ## 6. The file table
 
-One row per file of the tree, seventy-one in all. **Family** is §4's. **Level** says whether the file is built at each level (§8): `yes` means the Med and Min downloads hold a coarser file under the same name; `no` means the three downloads hold the same bytes. **Precision** is the data type, the scale (what one stored unit means) and the no-data value; no reader depends on a scale tag inside the file, because this column and the catalog state it (§7). **Count** is what the catalog counts for that file (§9.5); `None` means the file has nothing to count, and its catalog entry states no count. Every file's entry states its size and its sha256, except that of `Manifest.json`, which cannot carry its own hash.
+One row per file of the tree, seventy-two in all. **Family** is §4's. **Level** says whether the file is built at each level (§8): `yes` means the Med and Min downloads hold a coarser file under the same name; `no` means the three downloads hold the same bytes. **Precision** is the data type, the scale (what one stored unit means) and the no-data value; no reader depends on a scale tag inside the file, because this column and the catalog state it (§7). **Count** is what the catalog counts for that file (§9.5); `None` means the file has nothing to count, and its catalog entry states no count. Every file's entry states its size and its sha256, except that of `Manifest.json`, which cannot carry its own hash.
 
 | File | Subject | Format | Family | Level | Precision | Count |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -175,6 +175,7 @@ One row per file of the tree, seventy-one in all. **Family** is §4's. **Level**
 | `Site/Site.usdz` | The site as one model: terrain, buildings, roads, water, land use and trees, textured | OpenUSD package | Host-ready | yes | Float32 coordinates, metres; Z-up | Triangles |
 | `Site/Site.ifc` | The site model | IFC 4.0.2.1 | Georeferenced | no | Double coordinates in the order's unit, placed by the model's map conversion | Features |
 | `Site/Site.dxf` | The flat plan drawing, with its paper-space layouts | DXF | Georeferenced | no | Double coordinates in the order's unit | Features |
+| `Site/Site.dae` | The site as a COLLADA scene, for hosts that read COLLADA and not glTF or USD | COLLADA 1.4.1 | Host-ready | yes | Float32 coordinates, metres; Z-up | Triangles |
 
 **What some rows need said.**
 

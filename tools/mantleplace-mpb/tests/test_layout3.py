@@ -77,6 +77,11 @@ class AValidBundle(Case):
         self.assertEqual(set(), self.codes(report, "warning"))
         self.assertEqual(4, report.hashes["verified"])
 
+    def test_the_collada_site_scene_is_in_the_file_table(self) -> None:
+        report = self.run_folder(bundle3({"Site/Site.dae": b"site scene"}))
+        self.assertEqual("pass", report.verdict, [f.to_dict() for f in report.findings])
+        self.assertNotIn("tree.file-unknown", self.codes(report))
+
     def test_passes_as_a_zip_and_inside_a_wrapper(self) -> None:
         for prefix in ("", "Bundle/"):
             report = validate(make_zip(self.tmp / f"b{len(prefix)}.zip", bundle3(), prefix),
