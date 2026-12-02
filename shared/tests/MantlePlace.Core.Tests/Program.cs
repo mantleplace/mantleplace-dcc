@@ -47,6 +47,7 @@ exitCode |= TerrainIdentityTests.Run();
 exitCode |= HeightDatumTests.Run();
 exitCode |= TreeIdentityTests.Run();
 exitCode |= FidelityLevelTests.Run();
+exitCode |= RoadSurfaceLevelTests.Run();
 exitCode |= TreeFamilyTests.Run();
 exitCode |= ShrubFamilyTests.Run();
 exitCode |= PlantingSummaryTests.Run();
