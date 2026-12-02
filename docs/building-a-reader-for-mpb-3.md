@@ -127,6 +127,9 @@ each file under the same name and path ([`format.md`](../spec/format.md) §8).
   quarter, in linear resolution for a grid and in count for a mesh or a set of rows.
 - **The level the platform recommends is the platform's answer to your host, not a fact in the manifest.**
   A request that names no level receives Max.
+- **Where a layer carries `lowest_level`, a reader may build only the features at or below the download's level.**
+  It chooses among the published features and never reshapes one
+  ([ADR 0035](adr/0035-hosts-choose-and-adapt-the-platform-authors-geometry.md)).
 
 A Mantle Place plugin lets the curator choose a level for a download, with each level's size shown and
 the recommended level preselected (`HPS-59`).
