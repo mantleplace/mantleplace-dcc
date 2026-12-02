@@ -355,6 +355,43 @@ subdivisions, 108 left out for not closing into a loop, 1 declined by Revit; Ima
 
 Source: run summaries `austin-min`, `zurichmin`, `zurichmed` and `zurichmax`, posted in [a comment on issue 814](https://github.com/mantleplace/mantleplace-dcc/issues/814#issuecomment-7350442811).
 
+### Revit 2027: a free 0.25 km² order at Max, published and lean
+
+Commit `39efa83`, 2026-12-02, Revit 2027.2, run through the [timing harness](../revit/tools/timing/README.md)
+(`-Phase window -Boxes All`: the import window, every box ticked). One run per row, on the machine above, on the
+same order and the same two lean variants as the Revit 2025 and 2026 sections: Austin downtown, 0.25 km² (a free
+order), imported at Max. The budget is [ADR 0036](adr/0036-an-import-takes-no-longer-than-the-build.md)'s 180 s at a
+free 0.25 km². Seconds, from each run's own summary.
+
+| Variant | Whole import | Road step | Road features | Road subdivisions | In 180 s |
+| --- | ---: | ---: | ---: | ---: | --- |
+| As published | 532.9 | 345.5 | 178 | 14 | No |
+| Lean, 0.05 m | 474.6 | 264.4 | 170 | 8 | No |
+| Lean, 0.10 m | 413.7 | 231.5 | 170 | 8 | No |
+
+**No variant fits in Revit 2027, and it is the slowest of the three versions on this order.** Leaner road surfaces cut
+the road step by 81 s (0.05 m) and 114 s (0.10 m) and the whole import by 58 s and 119 s, and the best lean import is
+still 234 s over the budget. Outside the road step the three imports take 187.4 s, 210.2 s and 182.2 s, so a road
+step of nothing would leave even the 0.10 m import at 182 s, 2 s over. The largest steps outside the road step are
+Terrain, 77.8 s to 83.1 s across the rows, and Water, 35.0 s to 54.1 s. The two lean rows differ by 33 s in the road
+step and 61 s in the whole import; one run each cannot say whether 0.10 m beats 0.05 m.
+
+**Across the three versions** (as published, then the 0.10 m lean variant, whole import and road step):
+
+| Revit | Published | Lean, 0.10 m | Inside 180 s |
+| --- | --- | --- | --- |
+| 2025 | 202.2 and 95.6 | 146.4 and 35.6 | Lean only |
+| 2026 | 352.8 and 216.1 | 231.1 and 64.9 | None |
+| 2027 | 532.9 and 345.5 | 413.7 and 231.5 | None |
+
+**A repeat that differed.** The first import of the published zip in this Revit, before the four runs in the table
+above, was the cold one: `ContextBuildings` took 27.9 s against 13.4 s in the row, the road step 910.4 s against
+345.5 s and the whole import 1,151.6 s against 532.9 s. Its window closed and it has a clock, but it is not a row; the
+row is the repeat of the same zip, and the lean runs followed it. The two published runs differ by 565 s in the road
+step, which says one run is not a time.
+
+Source: the run summaries `published`, `published-warm`, `lean-0p05` and `lean-0p10` (Revit 2027), posted in [a comment on issue 815](https://github.com/mantleplace/mantleplace-dcc/issues/815#issuecomment-7352081947).
+
 ## AutoCAD and Civil 3D
 
 Plugin 1.2.0 (the zip built from `86cc2f0`), 2026-11-20. AutoCAD 2027 is Civil 3D 2027 started as
