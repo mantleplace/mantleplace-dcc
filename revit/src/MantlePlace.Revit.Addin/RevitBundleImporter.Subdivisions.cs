@@ -41,10 +41,20 @@ internal sealed partial class RevitBundleImporter
             names,
             stem);
 
-        LevelCutSubdivisions leveled = FidelityCuts.Subdivisions(
-            [.. cuts.Select(cut => cut.Outer.LowestLevel)],
-            missing,
-            step.Level);
+        bool roads = layer == GroundLayer.RoadSurface;
+        RoadSurfaceSelection? roadSelection = roads
+            ? RoadSurfaceLevels.Select(
+                step.Level is null ? null : [.. cuts.Select(cut => cut.Outer.LowestLevel)],
+                missing,
+                cuts.Count,
+                step.ChosenLevel)
+            : null;
+        LevelCutSubdivisions leveled = roadSelection is { } selection
+            ? new LevelCutSubdivisions(selection.ToBuild, selection.AlreadyPresent, selection.LeftOut, 0)
+            : FidelityCuts.Subdivisions(
+                [.. cuts.Select(cut => cut.Outer.LowestLevel)],
+                missing,
+                step.Level);
         IReadOnlyList<NewSiteBoundary> newBoundaries = leveled.ToCut;
         int alreadyPresent = leveled.AlreadyPresent;
 
@@ -178,9 +188,12 @@ internal sealed partial class RevitBundleImporter
             summary += $"; {alreadyPresent:N0} from an earlier import of this bundle were already present and left alone";
         }
 
-        summary += FidelityCuts.LevelClause(step.Level, leveled.LeftOut, leveled.KeptAboveLevel, "subdivisions");
+        if (!roads)
+        {
+            summary += FidelityCuts.LevelClause(step.Level, leveled.LeftOut, leveled.KeptAboveLevel, "subdivisions");
+        }
 
-        if (declined > 0)
+        if (declined > 0 && !roads)
         {
             summary += $"; Revit declined {declined:N0} that did not lie cleanly on the terrain";
         }
@@ -206,7 +219,10 @@ internal sealed partial class RevitBundleImporter
                 + "read, so they were left out with it";
         }
 
-        Say(summary + ".");
+        string roadSentence = roadSelection is { } chosen
+            ? RoadSurfaceLevels.Sentence(chosen, step.ChosenLevel, declined)
+            : string.Empty;
+        Say(roadSentence.Length > 0 ? summary + ". " + roadSentence : summary + ".");
     }
 
     private void CutBatch(Toposolid terrain, IReadOnlyList<GroundCutMember> batch, CutTally tally)

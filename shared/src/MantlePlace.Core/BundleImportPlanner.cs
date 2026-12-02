@@ -869,6 +869,7 @@ public static class BundleImportPlanner
             HeightBaseM = artifact.HeightBaseM,
             Levels = published,
             Level = leveled.Applied,
+            ChosenLevel = level,
             LevelFiles = levelFiles,
             Table = artifact.Table,
             SoleTable = artifact.SoleTable,
@@ -1371,6 +1372,7 @@ public static class BundleImportPlanner
                     : LinearUnit.Unspecified,
             Levels = artifact.Levels,
             Level = leveled.Applied,
+            ChosenLevel = level,
             SavesLinkCompanion = savesLinkCompanion,
         };
         return true;

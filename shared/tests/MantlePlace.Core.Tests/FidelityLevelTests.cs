@@ -268,6 +268,7 @@ internal static class FidelityLevelTests
             run.Equal(road.Level?.Kind ?? FidelityLevelKind.Unavailable, FidelityLevelKind.FieldCut, "a field cut");
             run.Equal(road.Level?.LowestLevelField, "lowest_level", "by its field");
             run.True(road.Level?.Effective == FidelityLevel.Med, "at MED");
+            run.True(road.ChosenLevel == FidelityLevel.Med, "the step carries the level it imports at");
         });
 
         run.Case("a row cut reads the entry's file and names the rows", () =>
