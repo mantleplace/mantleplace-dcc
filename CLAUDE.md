@@ -172,6 +172,7 @@ Most facts already have exactly one home. Find it before writing a fact down any
   **0028** Unreal editor module and tests · **0029** Unreal auth, cache and vault · **0030** Unreal runtime, corpus reader and Cesium streaming ·
   **0031** CI, AutoCAD, Blender and gate tooling. **0032** **code carries no comments**; the `comment-ratchet` check holds the line. **0033** every host shows **the round mark with its extrude**, rendered from one source. **0034** **no plugin upsells**: a locked Extra is left out and a refusal says `Not included in this bundle.`
   **0035** **hosts choose and adapt, the platform authors geometry**: filter by a published attribute, never reshape.
+  **0036** **an import takes no longer than the build**: 180 s at a free 0.25 km², 300 s at 2 km², at the recommended level.
   When to write one, and the two edits it takes: [`docs/agents/domain.md`](docs/agents/domain.md).
 - **The manifest contract** → the published JSON Schema series, cited by public URL. It is the
   authority; never restate a value it owns or hardcode a version in prose — each host's verified
