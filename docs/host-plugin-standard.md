@@ -95,6 +95,7 @@ host met the contract for real:
 | **v1.22** | `HPS-58` … `HPS-63` — the common core, the nine actions every host plugin supports, in order, each citing the rule that already governs it or stating the one that does not; `HPS-51` gains the words for six of them. Two hosts had grown the same product by different routes: a curator who used both found a level chooser in one and none in the other, an import window with steps in one and a single press in the other, and nothing said which differences were gaps and which were choices, so a third host had no list to build against |
 | **v1.23** | The standard brought up to MPB 3.0. `HPS-32` becomes "found by its promised name in the catalog", and the rules that send a reader to a pointer or a host block (`HPS-34`'s per-host table, `HPS-36`, `HPS-37`, `HPS-45`, `HPS-47`, `HPS-52`, the pointer half of `HPS-53`, `HPS-54`) are marked 2.x only, each with what a 3.0 reader does. 3.0 has no per-host block, so a rule that told a reader to follow a per-host pointer had nothing to apply to, and a new host reading it would have looked for a block the manifest no longer carries |
 | **v1.24** | `HPS-64` — every place a host shows a mark, it shows the one round mark with its extrude, rendered from one source. The plugins shipped a square tile with the extrude stripped while the web showed the round mark, so a curator saw two marks between the Revit Sign In dialog and the browser tab it opened |
+| **v1.25** | `HPS-03` says what a host may do with published features: choose which to build, by a published attribute or the curator's choice, and adapt them to its own limits, counting every decline; never create geometry or change meaning ([ADR 0035](adr/0035-hosts-choose-and-adapt-the-platform-authors-geometry.md)). A Revit import of a 3.0 bundle cut every road surface at every level, because the level never reached a GeoPackage, and nothing said whether leaving features out was the plugin's to do |
 
 Every one of those is a rule that existed only after something shipped wrong, which is why the text
 keeps the failure attached to the rule rather than stating the rule alone.
@@ -153,7 +154,10 @@ _Enforcer:_ `automation-test` (per host) + `agent-review`.
 **`HPS-03` — The import layer is the host's own, and hosts stay dumb consumers.** Conversion
 complexity lives web-side, in per-host-ready emitters; the plugin consumes pre-derived
 artifacts. A host plugin MUST NOT carry a geoprocessing stack (GDAL and equivalents are explicitly
-rejected) or re-implement conversion the ETL already performed. Beyond the manifest block it
+rejected) or re-implement conversion the ETL already performed. A host MAY choose which published
+features to build, by a published attribute or the curator's choice, and adapt them to its own limits,
+counting every feature it declines; it MUST NOT create geometry the bundle lacks or change a feature's
+meaning ([ADR 0035](adr/0035-hosts-choose-and-adapt-the-platform-authors-geometry.md)). Beyond the manifest block it
 consumes, the import layer's semantics — what a Landscape is, what a toposurface is — are
 host-specific and **out of scope for this standard**; they belong to that host's own suite.
 

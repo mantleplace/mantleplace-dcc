@@ -103,7 +103,9 @@ The plugins apply pre-derived values and never derive them: no CRS or datum mach
 coverage-aware source selection, no mosaic assembly, no material-weight derivation, no licence
 compliance gating. The manifest publishes a survey point, a landscape transform, a drape extent — the
 plugin reads them and applies them verbatim. Enforced at review, permanently: a patch that computes a
-placement value locally is refused even when the arithmetic is correct.
+placement value locally is refused even when the arithmetic is correct. A plugin may choose which
+published features to build and adapt them to the host's limits, but never creates geometry or changes
+meaning ([ADR 0035](docs/adr/0035-hosts-choose-and-adapt-the-platform-authors-geometry.md)).
 
 That bounds *logic*. Which repository a piece of *work* belongs to is
 [`docs/agents/work-routing.md`](docs/agents/work-routing.md); the two are independent.
@@ -169,6 +171,7 @@ Most facts already have exactly one home. Find it before writing a fact down any
   **0025** shared core, import and site handling · **0026** the Unreal editor importer · **0027** Unreal editor import path ·
   **0028** Unreal editor module and tests · **0029** Unreal auth, cache and vault · **0030** Unreal runtime, corpus reader and Cesium streaming ·
   **0031** CI, AutoCAD, Blender and gate tooling. **0032** **code carries no comments**; the `comment-ratchet` check holds the line. **0033** every host shows **the round mark with its extrude**, rendered from one source. **0034** **no plugin upsells**: a locked Extra is left out and a refusal says `Not included in this bundle.`
+  **0035** **hosts choose and adapt, the platform authors geometry**: filter by a published attribute, never reshape.
   When to write one, and the two edits it takes: [`docs/agents/domain.md`](docs/agents/domain.md).
 - **The manifest contract** → the published JSON Schema series, cited by public URL. It is the
   authority; never restate a value it owns or hardcode a version in prose — each host's verified
