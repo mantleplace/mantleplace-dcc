@@ -44,7 +44,7 @@ internal sealed partial class RevitBundleImporter
         bool roads = layer == GroundLayer.RoadSurface;
         RoadSurfaceSelection? roadSelection = roads
             ? RoadSurfaceLevels.Select(
-                step.Level is null ? null : [.. cuts.Select(cut => cut.Outer.LowestLevel)],
+                step.Level is { Kind: FidelityLevelKind.FieldCut } ? [.. cuts.Select(cut => cut.Outer.LowestLevel)] : null,
                 missing,
                 cuts.Count,
                 step.ChosenLevel)
