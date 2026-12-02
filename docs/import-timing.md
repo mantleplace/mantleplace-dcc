@@ -213,6 +213,39 @@ subdivisions, 108 left out for not closing into a loop, 1 declined by Revit.
 
 Source: run summaries `austin-min`, `zurichmin`, `zurichmed` and `zurichmax`, posted in [a comment on issue 810](https://github.com/mantleplace/mantleplace-dcc/issues/810#issuecomment-7341621833).
 
+### Revit 2025: a free 0.25 km² order at Max, published and lean
+
+Commit `455d216`, 2026-12-02, Revit 2025.5, run through the [timing harness](../revit/tools/timing/README.md)
+(`-Phase window -Boxes All`: the import window, every box ticked). One run per row, on the machine above, on one
+MPB 3.0.0 order built by the development platform: Austin downtown, 0.25 km² (a free order), imported at Max. The
+budget is [ADR 0036](adr/0036-an-import-takes-no-longer-than-the-build.md)'s 180 s at a free 0.25 km². Seconds, from
+each run's own summary.
+
+The two lean variants change only `Basemap/Pavement.gpkg`, the file the road step reads, and the two values that
+describe it in the manifest (its sha256 and size), so the import still verifies it. Both drop the road-surface parts
+under 0.05 m² (8 of the file's 178 parts) and then simplify what is left, at 0.05 m and at 0.10 m. They were built
+outside this repository, from the published zip; the platform's own build does not make them (ADR 0035).
+
+| Variant | Whole import | Road step | Road features | Road subdivisions | In 180 s |
+| --- | ---: | ---: | ---: | ---: | --- |
+| As published | 202.2 | 95.6 | 178 | 14 | No |
+| Lean, 0.05 m | 148.0 | 38.4 | 170 | 8 | Yes |
+| Lean, 0.10 m | 146.4 | 35.6 | 170 | 8 | Yes |
+
+**Both lean variants fit and the published file does not**, by the margins above; one run each does not say how wide
+a margin is safe. The two lean rows differ by 2.8 s in the road step and 1.6 s in the whole import, which one run
+cannot tell from noise, so 0.10 m is not shown to beat 0.05 m. The step is 47 % of the published import and 26 % of a
+lean one.
+
+**A repeat that differed.** The first import of the published zip, before the three rows above, ran with the order's
+files not yet extracted and the site model not yet converted. Its road step took 140.7 s against 95.6 s in the row,
+and its steps ran 299 s from the first to the last. That run's import window never closed, because the harness's
+plugin stub cannot ask the feedback question that closes a first import of an order, so it has no whole-import clock
+and no row; the three rows are warm repeats of the same order. A published import at 202.2 s is therefore the better
+of the two published runs, and the lean rows were warm too.
+
+Source: the run summaries `published`, `lean-0p05` and `lean-0p10`, posted in [a comment on issue 811](https://github.com/mantleplace/mantleplace-dcc/issues/811#issuecomment-7343938897).
+
 ## AutoCAD and Civil 3D
 
 Plugin 1.2.0 (the zip built from `86cc2f0`), 2026-11-20. AutoCAD 2027 is Civil 3D 2027 started as
