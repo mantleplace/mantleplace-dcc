@@ -273,6 +273,11 @@ journal).
   the driver. A shell whose writes are redirected (an agent sandbox that virtualises `%LOCALAPPDATA%`, for
   one) leaves the build where Revit cannot see it, and Revit reports "Add-in Assembly Not Found" for a file
   that the shell can list. Point `MANTLEPLACE_TIMING_ROOT` at a folder that shell writes through to.
+- **The first window-phase import of an order never closes.** The window's end asks the "Did this import come in
+  right?" question once per order, and that ask reads the plugin's endpoints, which the harness's own
+  application never starts. The import finishes and the log closes, but the handler throws and the window stays
+  open until `-TimeoutSeconds`, with no `result.json` wall clock. The order is recorded as asked as it throws, so a
+  second run of the same order closes normally: run an order once, kill that Revit, and time the repeats.
 - A driver killed outright (`Stop-Process` on the pwsh, power loss) cannot run its `finally`: the temporary
   manifest may stay behind (harmless, see above), and after a cold run `ifc-cache.json` says where the
   IFC companion's original is. A plain Ctrl-C does run the `finally`.
