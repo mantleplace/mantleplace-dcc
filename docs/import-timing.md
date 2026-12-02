@@ -244,7 +244,7 @@ plugin stub cannot ask the feedback question that closes a first import of an or
 and no row; the three rows are warm repeats of the same order. A published import at 202.2 s is therefore the better
 of the two published runs, and the lean rows were warm too.
 
-Source: the run summaries `published`, `lean-0p05` and `lean-0p10`, posted in [a comment on issue 811](https://github.com/mantleplace/mantleplace-dcc/issues/811#issuecomment-7343938897).
+Source: the run summaries `published`, `lean-0p05` and `lean-0p10`, posted in [a comment on issue 811](https://github.com/mantleplace/mantleplace-dcc/issues/811#issuecomment-7343938897), and the plugin-log lines that give the road feature and subdivision counts, posted in [a second comment](https://github.com/mantleplace/mantleplace-dcc/issues/811#issuecomment-7344141727).
 
 ## AutoCAD and Civil 3D
 
