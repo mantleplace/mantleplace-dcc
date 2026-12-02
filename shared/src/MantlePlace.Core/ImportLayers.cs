@@ -89,6 +89,8 @@ public sealed class ImportLayerChoice
     public bool Includes(ImportLayer layer) => _layers.Contains(layer);
 
     public FidelityLevel LevelOf(ImportLayer layer) => _levels.GetValueOrDefault(layer, FidelityLevel.Max);
+
+    public FidelityLevel? Offered(ImportLayer layer) => _levels.TryGetValue(layer, out FidelityLevel level) ? level : null;
 }
 
 public sealed record UnavailableLayers(IReadOnlyList<ImportLayer> Layers, string Reason);

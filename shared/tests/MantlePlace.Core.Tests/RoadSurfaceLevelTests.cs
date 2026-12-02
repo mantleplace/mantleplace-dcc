@@ -66,7 +66,69 @@ internal static class RoadSurfaceLevelTests
                 "nothing to say at Max");
         });
 
+        RunThreeStepCases(run);
+
         return run.Report("road surface levels");
+    }
+
+    private static void RunThreeStepCases(TestRun run)
+    {
+        run.Case("a 3.0 road step chooses its surfaces at the download's level and reads their lowest_level", () =>
+        {
+            foreach ((string word, FidelityLevel level) in new[] { ("Min", FidelityLevel.Min), ("Med", FidelityLevel.Med), ("Max", FidelityLevel.Max) })
+            {
+                ImportStep? roads = ThreeRoads(word, ImportLayerChoice.All);
+                run.True(roads?.RoadSurfaceLevel == level, $"a {word} download chooses at {word}: {roads?.RoadSurfaceLevel}");
+                run.Equal(roads is null ? null : RoadSurfaceLevels.LevelField(roads), "lowest_level", $"and reads lowest_level at {word}");
+            }
+        });
+
+        run.Case("the level the window's row carries wins over the download's level", () =>
+        {
+            ImportLayerChoice choice = ImportLayerChoice.Only(
+                Enum.GetValues<ImportLayer>(),
+                new Dictionary<ImportLayer, FidelityLevel> { [ImportLayer.RoadSubdivisions] = FidelityLevel.Med });
+            run.True(ThreeRoads("Min", choice)?.RoadSurfaceLevel == FidelityLevel.Med, "the row's Med");
+            run.True(choice.Offered(ImportLayer.RoadSubdivisions) == FidelityLevel.Med, "a row the window offered");
+            run.True(choice.Offered(ImportLayer.Planting) is null, "no row, no level");
+        });
+
+        run.Case("only the road surfaces choose by level; a step that does not reads no level", () =>
+        {
+            BundleImportPlan plan = ThreePlanTests.Plan(ThreePlanTests.Read(ThreePlanTests.Load(
+                "bundle/v3-full.json",
+                manifest => manifest["level"] = "Min")));
+            ImportStep? water = ThreePlanTests.Step(plan, ImportStepKind.Water);
+            run.True(water is not null, "the water is planned");
+            run.True(water?.RoadSurfaceLevel is null, "the water takes no road level");
+            run.Equal(water is null ? "x" : RoadSurfaceLevels.LevelField(water), null, "and reads no level field");
+            run.True(water is not null && RoadSurfaceLevels.For(water, Levels, Missing([])) is null, "and selects nothing by level");
+        });
+
+        run.Case("a 3.0 step's selection keeps the features at or below its level, and a table naming none takes all", () =>
+        {
+            ImportStep? roads = ThreeRoads("Min", ImportLayerChoice.All);
+            RoadSurfaceSelection? min = roads is null ? null : RoadSurfaceLevels.For(roads, Levels, Missing([]));
+            run.Equal(min is null ? string.Empty : Ordinals(min), "1", "Min keeps the Min road");
+            run.Equal(min?.LeftOut ?? -1, 4, "and leaves four out");
+
+            RoadSurfaceSelection? none = roads is null ? null : RoadSurfaceLevels.For(roads, [null, null, null, null, null], Missing([]));
+            run.Equal(none?.ToBuild.Count ?? -1, 5, "a table naming no level builds all five");
+            run.True(none is { LevelApplied: false }, "and says the level did not apply");
+        });
+    }
+
+    private static ImportStep? ThreeRoads(string level, ImportLayerChoice choice)
+    {
+        BundleManifest manifest = ThreePlanTests.Read(ThreePlanTests.Load(
+            "bundle/v3-full.json",
+            document => document["level"] = level));
+        BundleImportPlan plan = BundleImportPlanner.Plan(
+            manifest,
+            manifest.Contents!.Files.Select(file => file.Path),
+            _ => new ImageSize(1024, 1024),
+            choice);
+        return ThreePlanTests.Step(plan, ImportStepKind.RoadPolygons);
     }
 
     private static IReadOnlyList<NewSiteBoundary> Missing(IReadOnlyCollection<string> existing)
