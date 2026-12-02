@@ -314,6 +314,47 @@ they were warm too. The two published runs differ by 125 s in the road step, whi
 
 Source: the run summaries `published-warm`, `lean-0p05` and `lean-0p10`, and the cold `published` run, posted in [a comment on issue 813](https://github.com/mantleplace/mantleplace-dcc/issues/813#issuecomment-7347462546).
 
+### Revit 2027: the 3.0 samples against the 300 s budget
+
+Commit `6857cf5`, 2026-12-02, Revit 2027.2, run through the [timing harness](../revit/tools/timing/README.md)
+(`-Phase window -Boxes All`: the import window, every box ticked, Site Model and Road Subdivisions included). One
+run per row, on the machine above, on the same four zips and the same commit as the Revit 2025 and 2026 sections.
+Seconds, from each run's own summary. The budget is [ADR 0036](adr/0036-an-import-takes-no-longer-than-the-build.md)'s
+300 s at 2 km²; both samples sit below 2 km², so 300 s is the looser reading and 180 s the 0.25 km² band.
+
+| Sample | Level | Whole import | Road step | Road subdivisions | In 300 s |
+| --- | --- | ---: | ---: | ---: | --- |
+| Austin Downtown, 1.97 km² | Min | 537.9 | 47.3 | 3 | No |
+| Zurich Altstadt, 1.46 km² | Min | 481.6 | 80.3 | 4 | No |
+| Zurich Altstadt, 1.46 km² | Med | 655.9 | 229.1 | 10 | No |
+| Zurich Altstadt, 1.46 km² | Max | 3,535.1 | 2,898.8 | 126 | No |
+
+**The level.** The bundle does not carry the platform's recommendation, so each row names the level it was
+imported at, and the recommendation follows the rule above: the highest level that imports in about five minutes.
+In Revit 2027 no row is inside 300 s. Zurich Min comes nearest, 181.6 s over; Med takes 655.9 s and Max 3,535.1 s.
+Neither sample fits at its lowest level, so no level of either fits and both recommendations are Min.
+
+**Against Revit 2026 and 2025.** Zurich is slower in Revit 2027 than in 2026 at every level: Min 481.6 s against
+311.7 s, Med 655.9 s against 419.8 s and Max 3,535.1 s against 2,163.3 s, and the road step grew with it (80.3 s
+against 46.5 s, 229.1 s against 135.0 s, 2,898.8 s against 1,730.1 s). Austin is the exception: 537.9 s against
+565.3 s, with the road step at 47.3 s against 39.5 s, because Context Buildings took 19.4 s here against 135.4 s in
+Revit 2026. Revit 2025 is faster than both on every row (Austin 400.5 s, Zurich 222.9, 375.1 and 1,381.3 s). The
+subdivision counts did not change in any version.
+
+**Where Austin's time went at Min.** Flood Zones 125.0 s, Water 89.9 s, Steep Ground 76.3 s and Terrain 75.5 s are
+the four largest steps; the road step is 9 % of the import. The Min level left out 1,006 road surfaces and cut the
+other 17 features as 3 subdivisions. The 1.3.0 import of the same zip in Revit 2027, above, cut 66 subdivisions in
+484.8 s.
+
+**Where Zurich's time went.** At Min the largest steps are Terrain 115.8 s, Steep Ground 113.9 s, the road step
+80.3 s (16 features cut as 4 subdivisions, 2,177 left out for belonging to a higher level; 17 % of the import) and
+Context Buildings 50.5 s. At Med the road step is the largest, 229.1 s (63 features cut as 10 subdivisions, 2,130
+left out; 35 %), with Steep Ground 133.7 s. At Max the road step is 82 % of the import: 2,084 features cut as 126
+subdivisions, 108 left out for not closing into a loop, 1 declined by Revit; Imagery Drape took 139.9 s, against
+6.0 s at Min.
+
+Source: run summaries `austin-min`, `zurichmin`, `zurichmed` and `zurichmax`, posted in [a comment on issue 814](https://github.com/mantleplace/mantleplace-dcc/issues/814#issuecomment-7350442811).
+
 ## AutoCAD and Civil 3D
 
 Plugin 1.2.0 (the zip built from `86cc2f0`), 2026-11-20. AutoCAD 2027 is Civil 3D 2027 started as
