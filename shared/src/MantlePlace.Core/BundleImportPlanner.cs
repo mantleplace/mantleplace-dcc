@@ -558,7 +558,7 @@ public static class BundleImportPlanner
             drapePlanned: drapePlanned,
             level: choice.LevelOf(ImportLayer.WaterSubdivisions));
 
-        PlanRoadPolygons(manifest, frame, entries, steps, skipped, drapePlanned, choice.LevelOf(ImportLayer.RoadSubdivisions));
+        PlanRoadPolygons(manifest, frame, entries, steps, skipped, drapePlanned, choice);
 
         PlanPlacedArtifact(
             manifest,
@@ -579,7 +579,7 @@ public static class BundleImportPlanner
         List<ImportStep> steps,
         List<SkippedImport> skipped,
         bool drapePlanned,
-        FidelityLevel level)
+        ImportLayerChoice choice)
     {
         if (manifest.RoadPolygons is null && manifest.HasRoadLayer)
         {
@@ -606,7 +606,13 @@ public static class BundleImportPlanner
             skipped,
             VectorAbsence(manifest, ImportStepKind.RoadPolygons),
             drapePlanned: drapePlanned,
-            level: level);
+            level: choice.LevelOf(ImportLayer.RoadSubdivisions));
+
+        if (manifest.Contents?.Level is { } downloaded
+            && steps.LastOrDefault(step => step.Kind == ImportStepKind.RoadPolygons) is { } roads)
+        {
+            roads.RoadSurfaceLevel = choice.Offered(ImportLayer.RoadSubdivisions) ?? downloaded;
+        }
     }
 
     private static void PlanLandPlan(

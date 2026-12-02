@@ -41,10 +41,11 @@ internal sealed partial class RevitBundleImporter
             names,
             stem);
 
-        LevelCutSubdivisions leveled = FidelityCuts.Subdivisions(
-            [.. cuts.Select(cut => cut.Outer.LowestLevel)],
-            missing,
-            step.Level);
+        IReadOnlyList<string?> cutLevels = [.. cuts.Select(cut => cut.Outer.LowestLevel)];
+        RoadSurfaceSelection? roads = RoadSurfaceLevels.For(step, cutLevels, missing);
+        LevelCutSubdivisions leveled = roads is null
+            ? FidelityCuts.Subdivisions(cutLevels, missing, step.Level)
+            : new LevelCutSubdivisions(roads.ToBuild, roads.AlreadyPresent, LeftOut: 0, KeptAboveLevel: 0);
         IReadOnlyList<NewSiteBoundary> newBoundaries = leveled.ToCut;
         int alreadyPresent = leveled.AlreadyPresent;
 
@@ -180,7 +181,7 @@ internal sealed partial class RevitBundleImporter
 
         summary += FidelityCuts.LevelClause(step.Level, leveled.LeftOut, leveled.KeptAboveLevel, "subdivisions");
 
-        if (declined > 0)
+        if (declined > 0 && roads is null)
         {
             summary += $"; Revit declined {declined:N0} that did not lie cleanly on the terrain";
         }
@@ -206,7 +207,10 @@ internal sealed partial class RevitBundleImporter
                 + "read, so they were left out with it";
         }
 
-        Say(summary + ".");
+        string levelSentence = roads is not null && step.RoadSurfaceLevel is { } roadLevel
+            ? RoadSurfaceLevels.Sentence(roads, roadLevel, declined)
+            : string.Empty;
+        Say(levelSentence.Length > 0 ? $"{summary}. {levelSentence}" : summary + ".");
     }
 
     private void CutBatch(Toposolid terrain, IReadOnlyList<GroundCutMember> batch, CutTally tally)

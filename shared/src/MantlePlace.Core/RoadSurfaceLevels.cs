@@ -10,6 +10,25 @@ public sealed record RoadSurfaceSelection(
 
 public static class RoadSurfaceLevels
 {
+    public const string LowestLevelColumn = "lowest_level";
+
+    public static string? LevelField(ImportStep step)
+    {
+        ArgumentNullException.ThrowIfNull(step);
+        return step.Level is { Kind: FidelityLevelKind.FieldCut } level
+            ? level.LowestLevelField
+            : step.RoadSurfaceLevel is not null ? LowestLevelColumn : null;
+    }
+
+    public static RoadSurfaceSelection? For(ImportStep step, IReadOnlyList<string?> lowestLevels, IReadOnlyList<NewSiteBoundary> missing)
+    {
+        ArgumentNullException.ThrowIfNull(step);
+        ArgumentNullException.ThrowIfNull(lowestLevels);
+        return step.RoadSurfaceLevel is { } chosen
+            ? Select(lowestLevels.Any(level => level is not null) ? lowestLevels : null, missing, lowestLevels.Count, chosen)
+            : null;
+    }
+
     public static bool Keeps(string? lowestLevel, FidelityLevel chosen)
     {
         FidelityLevel lowest = FidelityLevelNames.TryParse(lowestLevel, out FidelityLevel parsed) && parsed != FidelityLevel.Raw

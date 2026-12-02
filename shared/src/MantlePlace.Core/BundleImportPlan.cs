@@ -289,6 +289,8 @@ public sealed class ImportStep
 
     public AppliedLevel? Level { get; init; }
 
+    public FidelityLevel? RoadSurfaceLevel { get; internal set; }
+
     public IReadOnlyList<string> LevelFiles { get; init; } = [];
 
     public string? Table { get; init; }
