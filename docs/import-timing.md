@@ -183,6 +183,36 @@ the other two, as the 1.2.0 gate's first Revit 2026 run did; the gate did not lo
 
 Source: [issue 768](https://github.com/mantleplace/mantleplace-dcc/issues/768).
 
+### Revit 2025: the 3.0 samples against the 300 s budget
+
+Commit `6857cf5`, 2026-12-02, Revit 2025.5, run through the [timing harness](../revit/tools/timing/README.md)
+(`-Phase window -Boxes All`: the import window, every box ticked, Site Model and Road Subdivisions included). One
+run per row, on the machine above. Seconds, from each run's own summary. The budget is
+[ADR 0036](adr/0036-an-import-takes-no-longer-than-the-build.md)'s 300 s at 2 km²; both samples sit below
+2 km², so 300 s is the looser reading and 180 s the 0.25 km² band.
+
+| Sample | Level | Whole import | Road step | Road subdivisions | In 300 s |
+| --- | --- | ---: | ---: | ---: | --- |
+| Austin Downtown, 1.97 km² | Min | 400.5 | 33.3 | 3 | No |
+| Zurich Altstadt, 1.46 km² | Min | 222.9 | 32.6 | 4 | Yes |
+| Zurich Altstadt, 1.46 km² | Med | 375.1 | 95.5 | 10 | No |
+| Zurich Altstadt, 1.46 km² | Max | 1,381.3 | 1,125.6 | 126 | No |
+
+**The level.** The bundle does not carry the platform's recommendation, so each row names the level it was
+imported at, and the recommendation follows the rule above: the highest level that imports in about five minutes.
+Zurich is run at all three levels, and Min (222.9 s) is the highest that fits; Med takes 375.1 s and Max 1,381.3 s,
+so Zurich's recommended level is Min. Austin misses the budget at Min, the lowest level, so no level of Austin fits
+and its recommendation is Min.
+
+**Where Austin's time went at Min.** Flood Zones 124.4 s and Steep Ground 73.0 s are the two largest steps; the road
+step is 8 % of the import. The Min level left out 1,006 road surfaces and cut the other 17 features as 3 subdivisions. The 1.3.0 import of the same zip, above, cut 66 subdivisions in 1,082.8 s: the road step's time fell by 1,049.5 s between that plugin and this commit.
+
+**Where Zurich's time went.** At Med the road step is 95.5 s (63 features cut as 10 subdivisions, 2,130 left out for belonging to a higher level) and Steep Ground 119.0 s. At Min the largest steps are Steep Ground 79.1 s, Topography 33.7 s, the road step
+32.6 s and Context Buildings 26.8 s. At Max the road step is 81 % of the import: 2,084 features cut as 126
+subdivisions, 108 left out for not closing into a loop, 1 declined by Revit.
+
+Source: run summaries `austin-min`, `zurichmin`, `zurichmed` and `zurichmax`, posted in [a comment on issue 810](https://github.com/mantleplace/mantleplace-dcc/issues/810#issuecomment-7341621833).
+
 ## AutoCAD and Civil 3D
 
 Plugin 1.2.0 (the zip built from `86cc2f0`), 2026-11-20. AutoCAD 2027 is Civil 3D 2027 started as
