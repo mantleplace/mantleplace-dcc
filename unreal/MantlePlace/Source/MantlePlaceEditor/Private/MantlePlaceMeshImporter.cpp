@@ -255,8 +255,7 @@ namespace MantlePlaceMeshImporter
 				}
 				Corners.Add(*Instance);
 			}
-			TArray<FEdgeID> Edges;
-			Description.CreateTriangle(*Group, Corners, Edges);
+			Description.CreateTriangle(*Group, Corners);
 		}
 
 		const FString Name = MantlePlaceImportNaming::BuildingMeshName(Index);
