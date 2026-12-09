@@ -42,7 +42,7 @@ Upgrade by replacing the `MantlePlace` folder.
   - Scatter off: the log says no trees were placed, gives 156 tree points written to `DT_TreePoints` and names the project setting.
   - Scatter on, split off: 398 of 398 mapped trees placed as one actor, 132 canopy points scattered (24 of the 156 held back under a mapped crown), the buildings as one actor.
   - Scatter on, split on, excluded classes changed to 70, 80 and 50 before the import: 173 building actors under one outliner folder, 398 mapped and 132 canopy trees again, and the project setting still read 70, 80 and 50 after the re-import.
-  - The south-edge canopy cluster is four tree points in `Trees.csv` (three plateaus at 7.0 m and one at 6.97 m, about 17 m across), each placed once; the plugin does not merge them.
+  - The south-edge canopy cluster is four tree points in `Trees.csv` (three plateaus at 7.0 m and one at 6.97 m, about 17 m across), each placed once; the plugin does not merge them. The ticket's criterion that this cluster be one tree is unmet and now has an owner, [the platform ticket](https://github.com/mantleplace/mantleplace-web/issues/3688).
 - `MantlePlace-UE5.8-Win64-0.10.0.zip` sha256 `5d19942810f4c91ca3b0e77114056843f78a5a712443dcc329f8ce311928a53e`
 - Published asset: <check from the release step and its date>.
 - Storefront: <submitted to Fab on date>, from the Source zip built from the same commit (`MantlePlace-UE5.8-Source-0.10.0.zip`, sha256 `f7745a9f27cafee4814e74895b5e3ebb7e672455bb989c951893ab44ccf5139e`).
