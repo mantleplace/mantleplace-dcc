@@ -24,6 +24,7 @@ namespace MantlePlaceImportNaming
 		Mesh,
 		Buildings,
 		Foliage,
+		MappedTrees,
 	};
 
 	FString ResolveIdentity(const FString& OrderId, const FString& ManifestSha256);

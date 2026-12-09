@@ -196,6 +196,14 @@ struct FMantlePlaceRecordFrame
 	FString VerticalUnit;
 };
 
+struct FMantlePlaceMappedVegetationBlock
+{
+	bool bPresent = false;
+	FString Path;
+	FString Sha256;
+	FMantlePlaceRecordFrame Frame;
+};
+
 struct FMantlePlaceRecordFile
 {
 	FString Kind;

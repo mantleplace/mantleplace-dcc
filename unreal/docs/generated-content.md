@@ -189,6 +189,12 @@ Layer.
   scatter at all. The same record means one sequence still loses it: a re-import without the scatter
   destroys them, and a re-import with it before the level is next saved makes no scatter. Saving,
   then importing again, brings it back.
+- **Mapped trees are one ODbL actor.** A bundle with `Basemap/Vegetation.gpkg` adds
+  `MP_MappedTrees_<identity>`, one instanced mesh per mesh, tagged ODbL and filed in the order's
+  ODbL folder (and `DL_ODbL` in World Partition). The canopy points under its crowns are held back
+  by the crowns the scatter node carries. Prepare for handover removes the actor, empties those
+  crowns and regenerates the scatter, so the displaced canopy points are placed; its report names
+  the regenerated volume.
 - **An unloaded cell refuses the re-import.** The sweep reaches loaded partition actors only, and a
   partition actor carries no import tag, so a re-import counts every unloaded one whose cell
   overlaps the prior volume's footprint (a cell that only touches its edge does not count) and

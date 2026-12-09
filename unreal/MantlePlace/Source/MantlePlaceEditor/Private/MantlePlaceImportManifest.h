@@ -52,6 +52,7 @@ struct FMantlePlaceVaultManifest
 	FMantlePlaceDrapeBlock Drape;
 	FMantlePlaceMeshBlock Mesh;
 	FMantlePlaceFoliagePointsBlock Foliage;
+	FMantlePlaceMappedVegetationBlock Vegetation;
 	FMantlePlaceLandscapeLayersBlock LandscapeLayers;
 	FMantlePlaceBuildingsBlock Buildings;
 	FMantlePlaceRoadSplinesBlock RoadSplines;

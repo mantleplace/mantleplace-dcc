@@ -69,7 +69,73 @@ double Draw(const FVector& PositionCm, int32 Seed, int32 Salt)
 	return static_cast<double>(Hash) / static_cast<double>(MAX_uint32);
 }
 
-EVerdict Judge(const FTreePoint& Point, const FInputs& Inputs, const FParams& Params, const FBox* CellBounds)
+ELeafType ParseLeafType(const FString& Value)
+{
+	const FString Trimmed = Value.TrimStartAndEnd();
+	if (Trimmed.Equals(TEXT("broadleaved"), ESearchCase::IgnoreCase))
+	{
+		return ELeafType::Broadleaved;
+	}
+	if (Trimmed.Equals(TEXT("needleleaved"), ESearchCase::IgnoreCase))
+	{
+		return ELeafType::Needleleaved;
+	}
+	return ELeafType::Unknown;
+}
+
+FCrownIndex::FCrownIndex(const TArray<FMappedCrown>& InCrowns, double InRadiusPerHeight)
+	: Crowns(InCrowns)
+	, RadiusPerHeight(FMath::Max(InRadiusPerHeight, 0.0))
+{
+	for (int32 Index = 0; Index < Crowns.Num(); ++Index)
+	{
+		const FMappedCrown& Crown = Crowns[Index];
+		LargestDefaultRadiusCm = FMath::Max(LargestDefaultRadiusCm, FMath::Max(Crown.HeightCm, 0.0) * RadiusPerHeight);
+		Cells.FindOrAdd(CellOf(Crown.PositionCm.X, Crown.PositionCm.Y)).Add(Index);
+	}
+}
+
+FIntPoint FCrownIndex::CellOf(double X, double Y) const
+{
+	return FIntPoint(FMath::FloorToInt32(X / CellCm), FMath::FloorToInt32(Y / CellCm));
+}
+
+bool FCrownIndex::Covers(const FTreePoint& CanopyPoint) const
+{
+	if (Crowns.IsEmpty())
+	{
+		return false;
+	}
+	const bool bOwnRadius = CanopyPoint.CrownRadiusCm > 0.0f;
+	const double Reach = bOwnRadius ? static_cast<double>(CanopyPoint.CrownRadiusCm) : LargestDefaultRadiusCm;
+	const FVector2D At(CanopyPoint.PositionCm.X, CanopyPoint.PositionCm.Y);
+	const FIntPoint Low = CellOf(At.X - Reach, At.Y - Reach);
+	const FIntPoint High = CellOf(At.X + Reach, At.Y + Reach);
+	for (int32 CellX = Low.X; CellX <= High.X; ++CellX)
+	{
+		for (int32 CellY = Low.Y; CellY <= High.Y; ++CellY)
+		{
+			const TArray<int32>* Members = Cells.Find(FIntPoint(CellX, CellY));
+			if (Members == nullptr)
+			{
+				continue;
+			}
+			for (const int32 Index : *Members)
+			{
+				const FMappedCrown& Crown = Crowns[Index];
+				const double Radius = bOwnRadius ? Reach : FMath::Max(Crown.HeightCm, 0.0) * RadiusPerHeight;
+				if (FVector2D::DistSquared(At, Crown.PositionCm) <= Radius * Radius)
+				{
+					return true;
+				}
+			}
+		}
+	}
+	return false;
+}
+
+EVerdict Judge(const FTreePoint& Point, const FInputs& Inputs, const FParams& Params, const FBox* CellBounds,
+	const FCrownIndex* MappedCrowns)
 {
 	const FVector& Position = Point.PositionCm;
 	if (FMath::Abs(Position.X) > Inputs.AoiSizeCm.X * 0.5 || FMath::Abs(Position.Y) > Inputs.AoiSizeCm.Y * 0.5)
@@ -79,6 +145,14 @@ EVerdict Judge(const FTreePoint& Point, const FInputs& Inputs, const FParams& Pa
 	if (CellBounds != nullptr && !InCell(Position, *CellBounds))
 	{
 		return EVerdict::OutsideCell;
+	}
+	if (Point.bMapped)
+	{
+		return EVerdict::Keep;
+	}
+	if (MappedCrowns != nullptr && MappedCrowns->Covers(Point))
+	{
+		return EVerdict::UnderMappedCrown;
 	}
 	uint16 Sample = 0;
 	if (RawAt(Inputs.WaterMask, Inputs.AoiSizeCm, Position, Sample)
@@ -122,6 +196,32 @@ double TargetHeightCm(const FTreePoint& Point, const FInputs& Inputs)
 		return CanopyM * 100.0;
 	}
 	return 0.0;
+}
+
+double MappedHeightCm(const FTreePoint& Point, const FInputs& Inputs, double DefaultHeightCm)
+{
+	const double Height = TargetHeightCm(Point, Inputs);
+	return Height > 0.0 ? Height : DefaultHeightCm;
+}
+
+EMeshList ChooseMeshList(bool bShrub, ELeafType Leaf, TFunctionRef<bool(EMeshList)> HasMeshes)
+{
+	if (Leaf == ELeafType::Broadleaved || Leaf == ELeafType::Needleleaved)
+	{
+		const bool bBroad = Leaf == ELeafType::Broadleaved;
+		const EMeshList ByLeaf = bShrub
+			? (bBroad ? EMeshList::BroadleavedShrub : EMeshList::NeedleleavedShrub)
+			: (bBroad ? EMeshList::BroadleavedTree : EMeshList::NeedleleavedTree);
+		if (HasMeshes(ByLeaf))
+		{
+			return ByLeaf;
+		}
+	}
+	if (bShrub && HasMeshes(EMeshList::Shrub))
+	{
+		return EMeshList::Shrub;
+	}
+	return EMeshList::Tree;
 }
 
 FTransform InstanceTransform(const FTreePoint& Point, double HeightCm, double GroundZCm, const FBox& MeshBounds, int32 Seed)

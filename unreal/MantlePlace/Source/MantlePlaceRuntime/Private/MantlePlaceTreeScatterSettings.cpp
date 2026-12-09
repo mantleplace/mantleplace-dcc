@@ -21,12 +21,10 @@
 
 #define LOCTEXT_NAMESPACE "MantlePlaceTreeScatter"
 
-namespace
+bool MantlePlaceTreeScatter::ReadCoverageRaster(const TSoftObjectPtr<UTexture2D>& Pointer, MantlePlaceFoliageScatterLogic::FRaster& Out, FString& OutWhy)
 {
-using namespace MantlePlaceFoliageScatterLogic;
+	using namespace MantlePlaceFoliageScatterLogic;
 
-bool ReadRaster(const TSoftObjectPtr<UTexture2D>& Pointer, FRaster& Out, FString& OutWhy)
-{
 	if (Pointer.IsNull())
 	{
 		return false;
@@ -94,6 +92,15 @@ bool ReadRaster(const TSoftObjectPtr<UTexture2D>& Pointer, FRaster& Out, FString
 	OutWhy = TEXT("raster source data exists in the editor only");
 	return false;
 #endif
+}
+
+namespace
+{
+using namespace MantlePlaceFoliageScatterLogic;
+
+bool ReadRaster(const TSoftObjectPtr<UTexture2D>& Pointer, FRaster& Out, FString& OutWhy)
+{
+	return MantlePlaceTreeScatter::ReadCoverageRaster(Pointer, Out, OutWhy);
 }
 
 template <typename T>
@@ -172,6 +179,14 @@ bool FMantlePlaceTreeScatterElement::ExecuteInternal(FPCGContext* Context) const
 	Params.DensityScale = Settings->DensityScale;
 	Params.Seed = Settings->ScatterSeed;
 
+	TArray<FMappedCrown> Trunks;
+	Trunks.Reserve(Settings->MappedCrowns.Num());
+	for (const FMantlePlaceMappedCrown& Trunk : Settings->MappedCrowns)
+	{
+		Trunks.Add(FMappedCrown{ Trunk.PositionCm, Trunk.HeightCm });
+	}
+	const FCrownIndex MappedCrowns(Trunks, Settings->MappedCrownRadiusPerHeight);
+
 	const TArray<FMeshChoice> TreeMeshes = LoadMeshes(Settings->TreeMeshes);
 	const TArray<FMeshChoice> ShrubMeshes = Settings->ShrubMeshes.IsEmpty() ? TreeMeshes : LoadMeshes(Settings->ShrubMeshes);
 	if (TreeMeshes.IsEmpty() && ShrubMeshes.IsEmpty())
@@ -228,7 +243,7 @@ bool FMantlePlaceTreeScatterElement::ExecuteInternal(FPCGContext* Context) const
 			Point.CrownRadiusCm = static_cast<float>(Crowns[Index]);
 			Point.bGroundKnown = GroundKnown[Index];
 			Point.bShrub = FoliageTypes.IsValidIndex(Index) && FoliageTypes[Index] == 1;
-			if (Judge(Point, Inputs, Params, CellBounds) != EVerdict::Keep)
+			if (Judge(Point, Inputs, Params, CellBounds, &MappedCrowns) != EVerdict::Keep)
 			{
 				continue;
 			}

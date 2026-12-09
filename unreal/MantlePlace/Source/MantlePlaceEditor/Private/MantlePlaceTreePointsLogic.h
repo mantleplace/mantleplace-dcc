@@ -3,8 +3,10 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "MantlePlaceFoliageScatterLogic.h"
 #include "MantlePlaceLandcoverTypes.h"
 #include "MantlePlaceManifestBlocks.h"
+#include "MantlePlaceMappedTreesGpkg.h"
 
 enum class EMantlePlaceTreePointsOutcome : uint8
 {
@@ -75,4 +77,10 @@ struct FMantlePlaceTreePointsLogic
 	static const TArray<FName>& ColumnContract();
 
 	static FString ScatterOffNotice(int32 PointCount, const FString& TableName);
+
+	static TArray<MantlePlaceFoliageScatterLogic::FTreePoint> MappedPoints(
+	    const TArray<FMantlePlaceMappedTreeRow>& Rows,
+	    double OriginEastingM,
+	    double OriginNorthingM,
+	    TFunctionRef<FVector(const FVector&)> ToLevelFrame);
 };

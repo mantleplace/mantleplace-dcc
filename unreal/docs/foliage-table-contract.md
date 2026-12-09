@@ -75,6 +75,29 @@ to `ColumnContract()`), and the decoded coverage rasters the same import made:
 A raster the bundle does not ship filters nothing, and the import log says which. Where it lands and
 how a re-import removes it is [`generated-content.md`](generated-content.md).
 
+### Mapped trees lead
+
+A bundle that ships `Basemap/Vegetation.gpkg` (MPB 3.1) has its mapped trees and shrubs placed
+first, and the canopy points fill in only where no mapped tree stands. The scatter must be on and
+the table imported; a bundle without the file scatters exactly as before.
+
+- **Every point of the `trees` and `shrubs` layers gets an instance.** Only the AOI bounds them: the
+  water mask, the excluded land-cover classes, the canopy ramp and the density do not apply. The
+  `rows`, `hedges` and `areas` layers are not placed.
+- **A canopy point inside a mapped crown is not placed.** The crown's radius is the canopy point's
+  own `CrownRadiusCm`, else the mapped tree's height times the **Mapped crown radius per height**
+  project setting.
+- **Height:** the point's `height_m`, else the canopy height at its trunk, else the **Mapped tree**
+  or **Mapped shrub default height** project setting.
+- **Mesh:** by `leaf_type`, from the four optional broadleaved and needleleaved tree and shrub mesh
+  lists in project settings; an empty list, or no leaf type, falls back to the Shrub meshes for a
+  shrub and to the Tree meshes. A 3D point stands at its own elevation, a 2D one is traced onto the
+  terrain.
+
+The file is `database` content, so the mapped trees are ODbL; the canopy scatter is not. The two are
+combined only in the level. `MantlePlace.Import.FoliageScatterLogic.MappedTrees`,
+`MantlePlace.Import.MappedTreesGpkg` and `MantlePlace.Import.MappedTreesHandover` cover them.
+
 ## Which trees the table holds: the level
 
 The table holds one published level of the tree points, chosen by the project setting

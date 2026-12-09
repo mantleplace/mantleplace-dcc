@@ -170,6 +170,34 @@ public:
 		ToolTip = "Scales the scatter's density, 0 to 1."))
 	double FoliageDensityScale = DefaultFoliageDensityScale;
 
+	UPROPERTY(EditAnywhere, config, Category = "Foliage", meta = (DisplayName = "Broadleaved tree meshes", AllowedClasses = "/Script/Engine.StaticMesh",
+		ToolTip = "The meshes a mapped broadleaved tree is drawn with. Empty falls back to the tree meshes."))
+	TArray<FSoftObjectPath> FoliageBroadleavedTreeMeshes;
+
+	UPROPERTY(EditAnywhere, config, Category = "Foliage", meta = (DisplayName = "Needleleaved tree meshes", AllowedClasses = "/Script/Engine.StaticMesh",
+		ToolTip = "The meshes a mapped needleleaved tree is drawn with. Empty falls back to the tree meshes."))
+	TArray<FSoftObjectPath> FoliageNeedleleavedTreeMeshes;
+
+	UPROPERTY(EditAnywhere, config, Category = "Foliage", meta = (DisplayName = "Broadleaved shrub meshes", AllowedClasses = "/Script/Engine.StaticMesh",
+		ToolTip = "The meshes a mapped broadleaved shrub is drawn with. Empty falls back to the shrub meshes, then the tree meshes."))
+	TArray<FSoftObjectPath> FoliageBroadleavedShrubMeshes;
+
+	UPROPERTY(EditAnywhere, config, Category = "Foliage", meta = (DisplayName = "Needleleaved shrub meshes", AllowedClasses = "/Script/Engine.StaticMesh",
+		ToolTip = "The meshes a mapped needleleaved shrub is drawn with. Empty falls back to the shrub meshes, then the tree meshes."))
+	TArray<FSoftObjectPath> FoliageNeedleleavedShrubMeshes;
+
+	UPROPERTY(EditAnywhere, config, Category = "Foliage", meta = (DisplayName = "Mapped tree default height (m)", ClampMin = "0",
+		ToolTip = "The height a mapped tree is drawn at when it states none and no canopy height stands at its trunk."))
+	double FoliageMappedTreeDefaultHeightM = DefaultFoliageMappedTreeDefaultHeightM;
+
+	UPROPERTY(EditAnywhere, config, Category = "Foliage", meta = (DisplayName = "Mapped shrub default height (m)", ClampMin = "0",
+		ToolTip = "The height a mapped shrub is drawn at when it states none and no canopy height stands at it."))
+	double FoliageMappedShrubDefaultHeightM = DefaultFoliageMappedShrubDefaultHeightM;
+
+	UPROPERTY(EditAnywhere, config, Category = "Foliage", meta = (DisplayName = "Mapped crown radius per height", ClampMin = "0",
+		ToolTip = "A mapped tree's crown radius as a share of its height. A canopy point within a mapped tree's crown is not placed; a canopy point that states its own crown radius uses that instead."))
+	double FoliageMappedCrownRadiusPerHeight = DefaultFoliageMappedCrownRadiusPerHeight;
+
 	UPROPERTY(EditAnywhere, config, Category = "Import", meta = (DisplayName = "Split buildings into one actor each",
 		ToolTip = "Off by default: the welded buildings mesh imports as one actor. On, each connected building becomes its own actor, grouped under one outliner folder."))
 	bool bSplitBuildingsIntoActors = false;
@@ -177,6 +205,9 @@ public:
 	static constexpr double DefaultFoliageMinCanopyHeightM = 0.5;
 	static constexpr double DefaultFoliageFullDensityCanopyHeightM = 3.0;
 	static constexpr double DefaultFoliageDensityScale = 1.0;
+	static constexpr double DefaultFoliageMappedTreeDefaultHeightM = 10.0;
+	static constexpr double DefaultFoliageMappedShrubDefaultHeightM = 2.0;
+	static constexpr double DefaultFoliageMappedCrownRadiusPerHeight = 0.25;
 	static const TArray<int32>& DefaultFoliageExcludedLandCoverClasses()
 	{
 		static const TArray<int32> Classes = { 70, 80 };

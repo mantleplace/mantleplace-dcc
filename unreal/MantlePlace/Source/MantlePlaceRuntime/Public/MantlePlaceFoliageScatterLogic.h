@@ -30,6 +30,15 @@ MANTLEPLACERUNTIME_API bool RawAt(const FRaster& Raster, const FVector2D& AoiSiz
 
 MANTLEPLACERUNTIME_API bool DecodedScaleAt(const FRaster& Raster, const FVector2D& AoiSizeCm, const FVector& PositionCm, double& OutValue);
 
+enum class ELeafType : uint8
+{
+	Unknown,
+	Broadleaved,
+	Needleleaved,
+};
+
+MANTLEPLACERUNTIME_API ELeafType ParseLeafType(const FString& Value);
+
 struct FTreePoint
 {
 	FVector PositionCm = FVector::ZeroVector;
@@ -37,6 +46,34 @@ struct FTreePoint
 	float HeightCm = 0.0f;
 	float CrownRadiusCm = 0.0f;
 	bool bGroundKnown = false;
+	bool bMapped = false;
+	ELeafType Leaf = ELeafType::Unknown;
+};
+
+struct FMappedCrown
+{
+	FVector2D PositionCm = FVector2D::ZeroVector;
+	double HeightCm = 0.0;
+};
+
+class MANTLEPLACERUNTIME_API FCrownIndex
+{
+public:
+	FCrownIndex() = default;
+	FCrownIndex(const TArray<FMappedCrown>& InCrowns, double InRadiusPerHeight);
+
+	bool IsEmpty() const { return Crowns.IsEmpty(); }
+	bool Covers(const FTreePoint& CanopyPoint) const;
+
+	static constexpr double CellCm = 2000.0;
+
+private:
+	FIntPoint CellOf(double X, double Y) const;
+
+	TArray<FMappedCrown> Crowns;
+	double RadiusPerHeight = 0.0;
+	double LargestDefaultRadiusCm = 0.0;
+	TMap<FIntPoint, TArray<int32>> Cells;
 };
 
 struct FParams
@@ -66,15 +103,31 @@ enum class EVerdict : uint8
 	NoCanopy,
 	Thinned,
 	NoHeight,
+	UnderMappedCrown,
+};
+
+enum class EMeshList : uint8
+{
+	Tree,
+	Shrub,
+	BroadleavedTree,
+	NeedleleavedTree,
+	BroadleavedShrub,
+	NeedleleavedShrub,
 };
 
 MANTLEPLACERUNTIME_API bool InCell(const FVector& PositionCm, const FBox& CellBounds);
 
 MANTLEPLACERUNTIME_API double Draw(const FVector& PositionCm, int32 Seed, int32 Salt);
 
-MANTLEPLACERUNTIME_API EVerdict Judge(const FTreePoint& Point, const FInputs& Inputs, const FParams& Params, const FBox* CellBounds);
+MANTLEPLACERUNTIME_API EVerdict Judge(const FTreePoint& Point, const FInputs& Inputs, const FParams& Params, const FBox* CellBounds,
+	const FCrownIndex* MappedCrowns = nullptr);
 
 MANTLEPLACERUNTIME_API double TargetHeightCm(const FTreePoint& Point, const FInputs& Inputs);
+
+MANTLEPLACERUNTIME_API double MappedHeightCm(const FTreePoint& Point, const FInputs& Inputs, double DefaultHeightCm);
+
+MANTLEPLACERUNTIME_API EMeshList ChooseMeshList(bool bShrub, ELeafType Leaf, TFunctionRef<bool(EMeshList)> HasMeshes);
 
 MANTLEPLACERUNTIME_API FTransform InstanceTransform(const FTreePoint& Point, double HeightCm, double GroundZCm, const FBox& MeshBounds, int32 Seed);
 
