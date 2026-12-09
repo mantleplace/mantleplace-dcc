@@ -148,11 +148,12 @@ bool FMantlePlaceLevelChoiceFilesTest::RunTest(const FString& Parameters)
 	}
 	TestFalse(TEXT("Habitat is not in the published description, so it is not asked for"),
 		Files.ContainsByPredicate([](const FString& File) { return File.Contains(TEXT("Habitat")); }));
-	TestEqual(TEXT("Six step files, eight weight maps and nine record files"), Files.Num(), 23);
+	TestEqual(TEXT("Six step files, eight weight maps, nine record files and the vegetation"), Files.Num(), 24);
 	TestFalse(TEXT("No record is asked for as anything but linework"), Files.ContainsByPredicate(
 		[](const FString& File) { return File.StartsWith(F3::RecordsFolder()) && !File.EndsWith(TEXT(".dxf")); }));
-	TestFalse(TEXT("A georeferenced file is never asked for"), Files.ContainsByPredicate(
-		[](const FString& File) { return File.EndsWith(TEXT(".tif")) || File.EndsWith(TEXT(".gpkg")); }));
+	TestTrue(TEXT("The vegetation GeoPackage is asked for"), Files.Contains(F3::VegetationPath()));
+	TestFalse(TEXT("No other georeferenced file is asked for"), Files.ContainsByPredicate(
+		[](const FString& File) { return (File.EndsWith(TEXT(".tif")) || File.EndsWith(TEXT(".gpkg"))) && File != F3::VegetationPath(); }));
 	TestFalse(TEXT("Manifest.json comes anyway and is not named"), Files.Contains(TEXT("Manifest.json")));
 	return true;
 }
