@@ -9,6 +9,7 @@ class AMantlePlaceFoliageVolume;
 class UDataTable;
 class UPCGGraph;
 class UTexture2D;
+class UMantlePlaceEditorSettings;
 class UWorld;
 
 namespace MantlePlaceFoliageScatter
@@ -24,7 +25,13 @@ struct FInputs
 	double GroundMaxZCm = 0.0;
 	TArray<FSoftObjectPath> TreeMeshes;
 	TArray<FSoftObjectPath> ShrubMeshes;
+	TArray<int32> ExcludedLandCoverClasses = { 70, 80 };
+	double MinCanopyHeightM = 0.5;
+	double FullDensityCanopyHeightM = 3.0;
+	double DensityScale = 1.0;
 };
+
+void ApplySettings(FInputs& Inputs, const UMantlePlaceEditorSettings& Settings);
 
 UPCGGraph* BuildGraph(const FString& PackagePath, const FString& AssetName, const FInputs& Inputs, FString& OutError);
 

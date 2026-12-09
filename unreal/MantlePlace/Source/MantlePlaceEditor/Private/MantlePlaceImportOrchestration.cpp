@@ -15,6 +15,7 @@
 #include "MantlePlaceIntegrityLogic.h"
 #include "MantlePlaceOdblLogic.h"
 #include "MantlePlaceSha256.h"
+#include "MantlePlaceTreePointsLogic.h"
 #include "MantlePlaceWorldPartitionLogic.h"
 
 #include "Components/BoxComponent.h"
@@ -672,6 +673,19 @@ void MantlePlaceImportOrchestration::PlanSteps(
 			Steps.Skip(Handler->Id(), TEXT("Not in this download: it was left out of the selection."));
 		}
 	}
+}
+
+bool MantlePlaceImportOrchestration::AnnounceScatterOff(
+	const FMantlePlaceImportSelection& Selection, int32 TreePointCount, const FString& TableName, TArray<FString>& Log)
+{
+	if (Selection.Includes(MantlePlaceArtifactId::FoliageScatter()))
+	{
+		return false;
+	}
+	const FString Notice = FMantlePlaceTreePointsLogic::ScatterOffNotice(TreePointCount, TableName);
+	UE_LOG(LogMantlePlaceImport, Log, TEXT("%s"), *Notice);
+	Log.Add(Notice);
+	return true;
 }
 
 TArray<FString> MantlePlaceImportOrchestration::DescribeFormatSkips(

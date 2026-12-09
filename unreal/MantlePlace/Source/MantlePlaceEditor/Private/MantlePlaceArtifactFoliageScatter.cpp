@@ -72,9 +72,7 @@ public:
 		Inputs.AoiSizeCm = Ctx.Manifest.GetAoiSizeUeCm();
 		Inputs.GroundMinZCm = Ctx.Manifest.Heightmap.ZMinM * 100.0;
 		Inputs.GroundMaxZCm = Ctx.Manifest.Heightmap.ZMaxM * 100.0;
-		const UMantlePlaceEditorSettings* Settings = GetDefault<UMantlePlaceEditorSettings>();
-		Inputs.TreeMeshes = Settings->FoliageTreeMeshes;
-		Inputs.ShrubMeshes = Settings->FoliageShrubMeshes;
+		MantlePlaceFoliageScatter::ApplySettings(Inputs, *GetDefault<UMantlePlaceEditorSettings>());
 
 		FString Error;
 		UPCGGraph* Graph = MantlePlaceFoliageScatter::BuildGraph(

@@ -4,6 +4,7 @@
 
 #include "MantlePlaceImportManifest.h"
 #include "MantlePlaceImportNaming.h"
+#include "MantlePlaceImportOrchestration.h"
 #include "MantlePlaceLandcoverTypes.h"
 #include "MantlePlaceManifestJson.h"
 #include "MantlePlaceTreePointsLogic.h"
@@ -207,6 +208,7 @@ public:
 			Level.Sha256.IsEmpty()
 				? TEXT("valid but unverified: the manifest publishes no digest for it")
 				: TEXT("verified against the manifest's sha256")));
+		MantlePlaceImportOrchestration::AnnounceScatterOff(Ctx.Selection, Rows.Num(), AssetName, Ctx.Log);
 	}
 };
 }

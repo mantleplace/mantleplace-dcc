@@ -51,17 +51,22 @@ picks each point's mesh by the `Mesh` attribute the scatter node writes. The gra
 at import rather than shipped as an asset, so every order's graph carries that order's own table and
 rasters.
 
+With the scatter off, the default, the import log and summary say so, give how many tree points
+were written to this table and name the setting above. The excluded land-cover classes, the minimum
+and full-density canopy heights and the density are project settings beside the mesh sets; every
+rebuild writes them onto the scatter node, so an edit on the node is rebuilt away at the next import.
+
 The scatter node reads `Position`, `FoliageType`, `HeightCm`, `CrownRadiusCm` and `bGroundKnown` by
 these names (`MantlePlaceTreeScatterColumns`, which `MantlePlace.Import.FoliageScatter.Columns` holds
 to `ColumnContract()`), and the decoded coverage rasters the same import made:
 
 - **`water_mask` and `worldcover` exclude.** A point on a water texel, or on a land-cover class the
-  node's excluded list names (snow and ice, permanent water by default), is dropped. Built-up land
+  project settings' excluded list names (snow and ice, permanent water by default), is dropped. Built-up land
   (class 50) is not on the default list, so street trees stand; a user adds 50 to drop them.
 - **`canopy_height` modulates trees, not shrubs.** A tree where the canopy reads at or below the
   node's minimum is dropped, the keep chance ramps to one at its full-density height, and a row with
-  no `HeightCm` takes the canopy's height. The ramp's heights are node settings, not published
-  values; a graph a user edits can change them.
+  no `HeightCm` takes the canopy's height. The ramp's heights are project settings, not published
+  values.
 - **The mesh set is the user's.** The Tree meshes and Shrub meshes project settings, defaulting to
   the engine's own basic cone and sphere so the default ships no third-party asset. Each instance is
   scaled to its row's height and crown and stood on the ground: `Position.Z` where `bGroundKnown`,

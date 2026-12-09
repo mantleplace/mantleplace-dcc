@@ -154,6 +154,35 @@ public:
 	UPROPERTY(EditAnywhere, config, Category = "Foliage", meta = (DisplayName = "Shrub meshes", AllowedClasses = "/Script/Engine.StaticMesh"))
 	TArray<FSoftObjectPath> FoliageShrubMeshes;
 
+	UPROPERTY(EditAnywhere, config, Category = "Foliage", meta = (DisplayName = "Excluded land-cover classes",
+		ToolTip = "Land-cover class codes no scatter point stands on. Defaults: 70 snow and ice, 80 permanent water. Built-up (50) is kept, so street trees stay; add 50 to drop trees on it. Read on every rebuild, so an edit here survives a re-import."))
+	TArray<int32> FoliageExcludedLandCoverClasses;
+
+	UPROPERTY(EditAnywhere, config, Category = "Foliage", meta = (DisplayName = "Minimum canopy height (m)", ClampMin = "0",
+		ToolTip = "At or below this canopy height a tree point is dropped."))
+	double FoliageMinCanopyHeightM = DefaultFoliageMinCanopyHeightM;
+
+	UPROPERTY(EditAnywhere, config, Category = "Foliage", meta = (DisplayName = "Full-density canopy height (m)", ClampMin = "0",
+		ToolTip = "At or above this canopy height every tree point is kept; between the two, in proportion."))
+	double FoliageFullDensityCanopyHeightM = DefaultFoliageFullDensityCanopyHeightM;
+
+	UPROPERTY(EditAnywhere, config, Category = "Foliage", meta = (DisplayName = "Scatter density", ClampMin = "0", ClampMax = "1",
+		ToolTip = "Scales the scatter's density, 0 to 1."))
+	double FoliageDensityScale = DefaultFoliageDensityScale;
+
+	UPROPERTY(EditAnywhere, config, Category = "Import", meta = (DisplayName = "Split buildings into one actor each",
+		ToolTip = "Off by default: the welded buildings mesh imports as one actor. On, each connected building becomes its own actor, grouped under one outliner folder."))
+	bool bSplitBuildingsIntoActors = false;
+
+	static constexpr double DefaultFoliageMinCanopyHeightM = 0.5;
+	static constexpr double DefaultFoliageFullDensityCanopyHeightM = 3.0;
+	static constexpr double DefaultFoliageDensityScale = 1.0;
+	static const TArray<int32>& DefaultFoliageExcludedLandCoverClasses()
+	{
+		static const TArray<int32> Classes = { 70, 80 };
+		return Classes;
+	}
+
 	static const TCHAR* DefaultFoliageTreeMesh() { return TEXT("/Engine/BasicShapes/Cone.Cone"); }
 	static const TCHAR* DefaultFoliageShrubMesh() { return TEXT("/Engine/BasicShapes/Sphere.Sphere"); }
 
