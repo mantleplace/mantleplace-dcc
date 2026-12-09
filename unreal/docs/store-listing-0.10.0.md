@@ -1,13 +1,13 @@
 ---
-name: unreal-store-listing-0-9-1
-description: Draft Fab listing text for Mantle Place for Unreal Engine, release 0.9.1 - title, short and long description, what is new, technical details, and the reviewer instructions. Read before editing the Fab listing or cutting unreal-0.9.1; it describes only what 0.9.1 does, and the founder approves every word.
+name: unreal-store-listing-0-10-0
+description: Draft Fab listing text for Mantle Place for Unreal Engine, release 0.10.0 - title, short and long description, what is new, technical details, and the reviewer instructions. Read before editing the Fab listing or cutting unreal-0.10.0; it describes only what 0.10.0 does, and the founder approves every word.
 ---
 
-# Fab listing text, Unreal 0.9.1
+# Fab listing text, Unreal 0.10.0
 
 **Draft for the founder's approval.** Each field below is the text to paste into the matching Fab
-field. It describes only what the plugin does at 0.9.1; where the README or the release notes
-([`release-notes-0.9.1.md`](release-notes-0.9.1.md), and [`release-notes-0.9.0.md`](release-notes-0.9.0.md)
+field. It describes only what the plugin does at 0.10.0; where the README or the release notes
+([`release-notes-0.10.0.md`](release-notes-0.10.0.md), and [`release-notes-0.9.0.md`](release-notes-0.9.0.md)
 for what an MPB 3.0 bundle imports) hold a fact, this file words it for a store page and does not become
 a second home for it.
 
@@ -21,7 +21,7 @@ Description.
 | --- | --- | --- | --- |
 | Title | Title | 80 characters | 69 |
 | Short description, then Long description | Description | 10,000 characters, formatting markup counted | about 2,900 as plain text |
-| What is new since 0.8.1 | Changelog | 2,000 characters | about 500 |
+| What is new since 0.9.1 | Changelog | 2,000 characters | about 500 |
 | Technical details | Technical details (on the product) | 1,900 characters | about 520 |
 | Reviewer instructions | An FAQ entry (the listing form has no reviewer-notes field) | 2,000 characters per answer | about 900 |
 
@@ -48,10 +48,10 @@ placed at the site's real position, plus the other things the bundle carries.
 
 - A Landscape built from the bundle's elevation, with the imagery draped on its footprint.
 - The land-cover weights painted as Landscape layers.
-- Buildings as a static mesh.
+- Buildings as a static mesh, or, if you turn it on in the project settings, one actor per building.
 - Road centrelines as one typed spline actor per road.
 - Tree points as a data table you can feed to PCG, and, if you turn it on in the project settings,
-  a PCG foliage scatter.
+  a PCG foliage scatter that places the bundle's mapped trees first.
 - From an MPB 2.x bundle, its coverage rasters (water, land cover and their like) as data textures
   with their value mappings.
 - Public-record layers (parcels, zoning, flood zones and more) drawn as one toggleable overlay of lines
@@ -86,15 +86,14 @@ mantle.place account.
 
 **Support.** Report a problem or send feedback at `https://mantle.place/feedback`. It needs no account.
 
-## What is new since 0.8.1
+## What is new since 0.9.1
 
-- Imports MPB 3.0 bundles, beside MPB 2.x ones.
-- A Bundle Import window with a step list, elapsed time and Cancel between steps.
-- For an MPB 3.0 order, choose Max, Med or Min before the download.
-- Public-record layers are drawn as toggleable overlays on the Landscape.
-- Terrain for a streamed 3.0 order is fetched from the order's terrain tiles.
-- Imported terrain collides where it is drawn, in every import mode.
-- A 3.0 order downloaded at a level now brings its public-record layers with it.
+- Mapped trees and shrubs lead the foliage scatter, and the canopy points under a mapped crown are held back.
+- Trees stand on built-up land by default; add land-cover class 50 to the excluded classes to drop them.
+- The scatter's values are project settings, so an edit survives a re-import.
+- A scatter that is off says so in the import log and names the setting.
+- An optional setting splits the buildings into one actor each.
+- A locked Extra is left out of the import window.
 
 ## Technical details
 
