@@ -482,6 +482,7 @@ const TArray<FString>& FMantlePlaceManifestThreeLogic::RequestedFiles()
 			BuildingsPath(),
 			TreesPath(),
 			RoadsPath(),
+			VegetationPath(),
 		};
 		for (const TCHAR* Layer : { TEXT("Water"), TEXT("Grass"), TEXT("Forest"), TEXT("Dirt"),
 				 TEXT("Rock"), TEXT("Sand"), TEXT("Snow"), TEXT("Built") })
