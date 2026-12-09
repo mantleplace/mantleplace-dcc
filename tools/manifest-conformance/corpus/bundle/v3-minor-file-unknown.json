@@ -1,8 +1,8 @@
 {
-  "$comment": "A 3.x minor may add a file (format.md §3), and a reader of 3.0 still reads that bundle, finding the file by its catalog entry. A bundle that declares 3.1.0 and holds a file the 3.0 table does not list is a warning to a validator that knows only the 3.0 table, never a refusal.",
+  "$comment": "A 3.x minor may add a file (format.md \u00a73), and a reader of 3.0 still reads that bundle, finding the file by its catalog entry. A bundle that declares 3.2.0 and holds a file the 3.0 table does not list is a warning to a validator that knows only the 3.0 table, never a refusal.",
   "files": {
     "Manifest.json": {
-      "version": "3.1.0",
+      "version": "3.2.0",
       "order": {
         "id": "corpus-bundle",
         "aoi": {
@@ -178,25 +178,32 @@
           "license": "LicenseRef-MantlePlace-Terms",
           "sources": []
         },
-        "Records/Easements.gpkg": {
-          "subject": "A file outside the 3.0 file table",
-          "format": "GeoPackage",
+        "Basemap/Vegetation.gpkg": {
+          "subject": "Mapped trees, shrubs, tree rows, hedges and vegetation areas",
+          "format": "GeoPackage, 3D points, lines and polygons",
           "family": "georeferenced",
           "levelled": false,
-          "size_bytes": 39,
-          "sha256": "373a0d85c611aead43c1b3216e006e113a36fe7e8e7135281cd497ef03c36150",
+          "size_bytes": 40,
+          "sha256": "8dee328d8a1f73a4515833ef04faa476d21fa273677121bfdb9443ed78e22d0d",
           "count": {
             "kind": "features",
-            "value": 1
+            "value": 340
           },
-          "odbl_role": "none",
-          "license": "LicenseRef-Synthetic-PublicDomain",
+          "odbl_role": "database",
+          "license": "ODbL-1.0",
           "sources": [
             {
-              "name": "Synthetic public record",
-              "license": "LicenseRef-Synthetic-PublicDomain"
+              "name": "OpenStreetMap",
+              "license": "ODbL-1.0"
             }
-          ]
+          ],
+          "layer_counts": {
+            "trees": 120,
+            "shrubs": 40,
+            "rows": 60,
+            "hedges": 50,
+            "areas": 70
+          }
         }
       },
       "not_held": []
@@ -206,6 +213,6 @@
     "Elevation/Elevation.tif": "placeholder for Elevation/Elevation.tif\n",
     "Elevation/Terrain.glb": "placeholder for Elevation/Terrain.glb\n",
     "Readme.md": "A synthetic bundle for the conformance corpus. It holds no real data.\n",
-    "Records/Easements.gpkg": "placeholder for Records/Easements.gpkg\n"
+    "Basemap/Vegetation.gpkg": "placeholder for Basemap/Vegetation.gpkg\n"
   }
 }

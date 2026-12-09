@@ -1,10 +1,10 @@
 {
-  "$comment": "A 3.1.0 bundle lists `Basemap/Vegetation.gpkg` and `Basemap/Vegetation.dxf`, which the 3.1 file table adds. A reader finds each by its catalog name, georeferenced in the order's frame, with the count the catalog states (format.md \u00a76).",
+  "$comment": "A 3.2.0 bundle lists `Basemap/Vegetation.gpkg` and `Basemap/Vegetation.dxf`, which the 3.2 file table adds. A reader finds each by its catalog name, georeferenced in the order's frame, with the count the catalog states (format.md \u00a76).",
   "bundle": "bundle/v3-vegetation.json",
   "result": {
     "outcome": "read",
     "major": 3,
-    "version": "3.1.0",
+    "version": "3.2.0",
     "manifestPath": "Manifest.json",
     "level": "Max",
     "frames": {

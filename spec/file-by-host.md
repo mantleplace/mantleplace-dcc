@@ -14,7 +14,7 @@ Before the 3.x text was frozen, three bundles (of 0.25, 2 and 64 km²) were repa
 - `Basemap/Pavement.gpkg` and `.dxf` and `Records/Habitat.gpkg` and `.dxf` were added because today's plugins read them and no other file holds them;
 - `Landcover/Landcover.dxf` and `Elevation/Slope.dxf` were added so that every vector layer is a pair; each is written by the same writer as the other DXFs of the tree;
 - `Elevation/Terrain.mtl` was added so that `Terrain.obj` opens textured;
-- the `Basemap/Vegetation` pair joined the tree in 3.1, after the run, and no host opened it (its row is `-`);
+- the `Basemap/Vegetation` pair joined the tree in 3.2, after the run, and no host opened it (its row is `-`);
 - the `Records/Parcels` pair is in the tree, but none of the three bundles had a parcel source; `Records/Zoning`, written by the same writer in the same shape, stands in for it.
 
 **Cells:** `ok` opened with no warning; `warn` opened with a warning; `FAIL` the host's import failed; `none` the host has no importer for the format; `-` not run.
