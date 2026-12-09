@@ -3003,6 +3003,13 @@
       "reason": "A 3.x minor may add a file, and a reader of 3.0 finds it by its catalog name instead of refusing the bundle for it (compatibility.md §3)."
     },
     {
+      "id": "reader.v3Vegetation",
+      "group": "reader",
+      "file": "reader/v3-vegetation.json",
+      "expect": "accept",
+      "reason": "What a reader finds in a 3.1 bundle that lists the mapped-vegetation pair: `Basemap/Vegetation.gpkg` and `.dxf` are georeferenced files in the order's frame, found by their catalog names with the count the catalog states (format.md §6)."
+    },
+    {
       "id": "reader.v3CatalogFileMissing",
       "group": "reader",
       "file": "reader/v3-catalog-file-missing.json",

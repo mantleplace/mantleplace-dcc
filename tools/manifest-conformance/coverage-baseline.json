@@ -591,6 +591,11 @@
       "revit",
       "unreal"
     ],
+    "reader.v3Vegetation": [
+      "autocad",
+      "revit",
+      "unreal"
+    ],
     "vault.download.missingUrl": [
       "autocad",
       "revit",
