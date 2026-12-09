@@ -22,6 +22,10 @@ history, not contract.
 
 ## Semver era
 
+### 3.1.0 — mapped vegetation (additive minor; text staged)
+
+A MINOR under [compatibility](compatibility.md) §2 and the admission rule of [`format.md`](format.md) §3: one new subject, and no file removed, moved or renamed. `Basemap/Vegetation.gpkg` and `Basemap/Vegetation.dxf` join the tree, which now holds seventy-four files ([`format.md`](format.md) §1, §6): the site's mapped trees, shrubs, tree rows, hedges and vegetation areas from OpenStreetMap through Overture, an ODbL database with the role `database`, in the order's CRS, units and vertical datum. Each file has five layers (`trees`, `shrubs`, `rows`, `hedges`, `areas`) and the columns `id`, `class` and, where present, `species`, `genus`, `taxon`, `leaf_type`, `leaf_cycle`, `height_m`, `denotation` and `start_date`. The pair is optional: a bundle with no mapped vegetation holds neither, and a 3.0 reader finds a 3.1 bundle's pair by its catalog name or ignores it (compatibility §3). No schema is served for 3.1.0 yet. The corpus carries the pair in `bundle.v3Vegetation`.
+
 ### 3.0.0 — one subject tree, one name per file, every file promised (major; text frozen, schema to follow)
 
 The second major of the semver era. It removes, moves and renames files and manifest members, which [compatibility](compatibility.md) §2 defines as a MAJOR, and it is the version from which the 3.x promise (compatibility §8) holds. [`format.md`](format.md) describes it whole; this entry lists what changed and what a 2.x reader does about it. The text is frozen when it merges; the 3.0.0 schema and the corpus's 3.x cases are published after it, and the schema is served at `3.0.0.json` and listed in the freeze ledger once it is. Bundles delivered at 2.x keep their version and are never repackaged; their text is [`format-2.md`](format-2.md).

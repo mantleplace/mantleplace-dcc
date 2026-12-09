@@ -2657,6 +2657,19 @@
       }
     },
     {
+      "id": "bundle.v3Vegetation",
+      "group": "bundle",
+      "file": "bundle/v3-vegetation.json",
+      "expect": "accept",
+      "reason": "A 3.1 bundle that lists the mapped-vegetation pair, `Basemap/Vegetation.gpkg` and `Basemap/Vegetation.dxf` (format.md §6). The pair is an ODbL database, so each catalog entry carries the role `database` and the OpenStreetMap source. A validator that knows only the 3.0 table warns on the names (`tree.file-unknown`) and never refuses; no schema is served for 3.1.0, so the manifest is held to the format text's rules alone (`schema.pending`).",
+      "expectations": {
+        "warnings": [
+          "tree.file-unknown"
+        ],
+        "hashesVerified": 7
+      }
+    },
+    {
       "id": "bundle.v3Subfolder",
       "group": "bundle",
       "file": "bundle/v3-subfolder.json",
