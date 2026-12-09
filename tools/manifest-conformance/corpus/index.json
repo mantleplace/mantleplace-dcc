@@ -2647,13 +2647,32 @@
       "id": "bundle.v3MinorFileUnknown",
       "group": "bundle",
       "file": "bundle/v3-minor-file-unknown.json",
-      "expect": "accept",
-      "reason": "A 3.x minor may add a file (format.md §3), and a reader of 3.0 still reads that bundle, finding the file by its catalog entry. A bundle that declares 3.1.0 and holds a file the 3.0 table does not list is a warning to a validator that knows only the 3.0 table, never a refusal. No schema is served for 3.1.0, so the manifest is held to the format text's rules alone, which the validator reports at info (`schema.pending`).",
+      "expect": "reject",
+      "reason": "A 3.x minor may add a file (format.md §3), and a reader of 3.0 still reads that bundle, finding the file by its catalog entry. A bundle that declares 3.1.0 and holds a file the 3.0 table does not list is a warning to a validator that knows only the 3.0 table, never a refusal by the tree rules. The served 3.1.0 schema names only the paths of the 3.0 file table and refuses the new catalog keys (`schema.invalid`), so until it lists them the case is held as refused.",
       "expectations": {
+        "errors": [
+          "schema.invalid"
+        ],
         "warnings": [
           "tree.file-unknown"
         ],
         "hashesVerified": 6
+      }
+    },
+    {
+      "id": "bundle.v3Vegetation",
+      "group": "bundle",
+      "file": "bundle/v3-vegetation.json",
+      "expect": "reject",
+      "reason": "A 3.1 bundle that lists the mapped-vegetation pair, `Basemap/Vegetation.gpkg` and `Basemap/Vegetation.dxf` (format.md §6). The pair is an ODbL database, so each catalog entry carries the role `database` and the OpenStreetMap source. A validator that knows only the 3.0 table warns on the names (`tree.file-unknown`) and never refuses. The served 3.1.0 schema names only the paths of the 3.0 file table and refuses the new catalog keys (`schema.invalid`), so until it lists them the case is held as refused.",
+      "expectations": {
+        "errors": [
+          "schema.invalid"
+        ],
+        "warnings": [
+          "tree.file-unknown"
+        ],
+        "hashesVerified": 7
       }
     },
     {
@@ -2988,6 +3007,13 @@
       "file": "reader/v3-minor-file-unknown.json",
       "expect": "accept",
       "reason": "A 3.x minor may add a file, and a reader of 3.0 finds it by its catalog name instead of refusing the bundle for it (compatibility.md §3)."
+    },
+    {
+      "id": "reader.v3Vegetation",
+      "group": "reader",
+      "file": "reader/v3-vegetation.json",
+      "expect": "accept",
+      "reason": "What a reader finds in a 3.1 bundle that lists the mapped-vegetation pair: `Basemap/Vegetation.gpkg` and `.dxf` are georeferenced files in the order's frame, found by their catalog names with the count the catalog states (format.md §6)."
     },
     {
       "id": "reader.v3CatalogFileMissing",

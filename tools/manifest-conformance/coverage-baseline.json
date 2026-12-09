@@ -99,6 +99,7 @@
     "bundle.v3RecordsNotHeld": [],
     "bundle.v3SiteCollada": [],
     "bundle.v3Subfolder": [],
+    "bundle.v3Vegetation": [],
     "bundle.v3ZipMethod": [],
     "bundle.v3ZipStoredShrinks": [],
     "bundle.versionInvalid": [],
@@ -586,6 +587,11 @@
       "unreal"
     ],
     "reader.v3SiteCollada": [
+      "autocad",
+      "revit",
+      "unreal"
+    ],
+    "reader.v3Vegetation": [
       "autocad",
       "revit",
       "unreal"

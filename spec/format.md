@@ -22,6 +22,7 @@ Landcover/  Landcover.tif  Landcover.gpkg  Landcover.dxf  Canopy.tif  Trees.gpkg
 Materials/  Water.png  Grass.png  Forest.png  Dirt.png  Rock.png  Sand.png  Snow.png  Built.png
 Basemap/    Basemap.tif  Basemap.png  Basemap.usdz  Buildings.glb  Roads.csv
             Buildings, Roads, Pavement, Railways, Water, Landuse   (each .gpkg + .dxf)
+            Vegetation   (.gpkg + .dxf; optional, added in 3.1)
 Records/    Parcels, Zoning, Floodplain, Wetlands, Soils, Heritage, Conservation, Habitat,
             Hydrography, Contamination   (each .gpkg + .dxf)
 Site/       Site.usdz  Site.ifc  Site.dxf  Site.dae
@@ -100,7 +101,7 @@ Each host-ready format holds that frame in its own convention, which is fixed he
 
 ## 6. The file table
 
-One row per file of the tree, seventy-two in all. **Family** is §4's. **Level** says whether the file is built at each level (§8): `yes` means the Med and Min downloads hold a coarser file under the same name; `no` means the three downloads hold the same bytes. **Precision** is the data type, the scale (what one stored unit means) and the no-data value; no reader depends on a scale tag inside the file, because this column and the catalog state it (§7). **Count** is what the catalog counts for that file (§9.5); `None` means the file has nothing to count, and its catalog entry states no count. Every file's entry states its size and its sha256, except that of `Manifest.json`, which cannot carry its own hash.
+One row per file of the tree, seventy-four in all. **Family** is §4's. **Level** says whether the file is built at each level (§8): `yes` means the Med and Min downloads hold a coarser file under the same name; `no` means the three downloads hold the same bytes. **Precision** is the data type, the scale (what one stored unit means) and the no-data value; no reader depends on a scale tag inside the file, because this column and the catalog state it (§7). **Count** is what the catalog counts for that file (§9.5); `None` means the file has nothing to count, and its catalog entry states no count. Every file's entry states its size and its sha256, except that of `Manifest.json`, which cannot carry its own hash.
 
 | File | Subject | Format | Family | Level | Precision | Count |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -152,6 +153,8 @@ One row per file of the tree, seventy-two in all. **Family** is §4's. **Level**
 | `Basemap/Water.dxf` | Water bodies and waterways | DXF, 2D | Georeferenced | no | Double coordinates in the order's unit | Features |
 | `Basemap/Landuse.gpkg` | Land use, as areas | GeoPackage, 2D polygons | Georeferenced | no | Double coordinates in the order's unit | Features |
 | `Basemap/Landuse.dxf` | Land use, as areas | DXF, 2D polygons | Georeferenced | no | Double coordinates in the order's unit | Features |
+| `Basemap/Vegetation.gpkg` | Mapped trees, shrubs, tree rows, hedges and vegetation areas | GeoPackage, 3D points, lines and polygons | Georeferenced | no | Double coordinates in the order's unit and vertical datum | Features |
+| `Basemap/Vegetation.dxf` | Mapped trees, shrubs, tree rows, hedges and vegetation areas | DXF, 3D points, polylines and polygons | Georeferenced | no | Double coordinates in the order's unit and vertical datum | Features |
 | `Records/Parcels.gpkg` | Parcel boundaries | GeoPackage | Georeferenced | no | Double coordinates in the order's unit | Features |
 | `Records/Parcels.dxf` | Parcel boundaries | DXF | Georeferenced | no | Double coordinates in the order's unit | Features |
 | `Records/Zoning.gpkg` | Zoning districts | GeoPackage | Georeferenced | no | Double coordinates in the order's unit | Features |
@@ -188,6 +191,7 @@ One row per file of the tree, seventy-two in all. **Family** is §4's. **Level**
 - **`Roads.csv`** has one row per vertex, with the columns `road`, `vertex`, `x`, `y`, `z`, `class`, `width_m` and `name`. Rows of one road share its `road` number and are in vertex order.
 - **`Pavement`** holds the road surfaces as areas, not centrelines: the platform builds them, and a host never buffers a centreline to make them.
 - **`Railways`** holds the railway centrelines, each with its class and name. They come from the same Overture transportation segments as `Roads`, the segments whose subtype is rail, so the pair has the roads' sources and is an ODbL database like them (§3). It is held only where the AOI has rail: an AOI with none ships neither file, and the manifest lists both as not held because the AOI has no such data (§9.6).
+- **`Vegetation`** (3.1, optional) holds the site's mapped trees, shrubs, tree rows, hedges and vegetation areas, from OpenStreetMap through Overture, so the pair is an ODbL database with the role `database` (§3). The `.gpkg` and the `.dxf` hold the same features, in the order's CRS, units and vertical datum. Each has five layers: `trees` and `shrubs` are 3D points on the ground, `rows` and `hedges` are lines, and `areas` are polygons. The columns are `id`, the Overture GERS id, which is stable across rebuilds, and `class`; where the source has them, `species`, `genus`, `taxon`, `leaf_type`, `leaf_cycle`, `height_m`, `denotation` and `start_date`. A reader resolves the columns by name and ignores one it does not know (§5). A bundle that has no mapped vegetation ships neither file, and a bundle of 3.0 never holds them. A host other than Unreal Engine may ignore the pair; these are mapped features, not the platform's `Trees` points.
 - **`Habitat`** is a critical-habitat designation; like every record, it is present only where the AOI has one. The `Parcels` pair is in the tree although many AOIs have no parcel source.
 - **`Basemap.usdz` and `Site.usdz` are kept apart on purpose:** `Basemap.usdz` holds the ODbL features as a database, with their attributes, and `Site.usdz` is the Produced Work scene. `Basemap.usdz` composes onto `Site.usdz` as a sublayer.
 - **`Site.dxf`** is the flat plan drawing of the site with its paper-space layouts, so a CAD user can plot the plan sheets.
