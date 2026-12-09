@@ -11,7 +11,7 @@ of what that file's Naming section used to.
 ```
 <ContentRoot>/<identity>/Imagery          the drape texture and its material instance
 <ContentRoot>/<identity>/Mesh             the terrain static mesh
-<ContentRoot>/<identity>/Buildings        the buildings static mesh
+<ContentRoot>/<identity>/Buildings        the buildings static mesh; with the split option on, also one `SM_Building_NNN` per building
 <ContentRoot>/<identity>/CoverageRasters  slope, water, canopy and their like, as textures
 <ContentRoot>/<identity>/Landcover        one layer info per paint layer, the tree points table, and
                                           the foliage scatter's PCG graph when one was asked for

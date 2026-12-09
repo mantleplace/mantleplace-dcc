@@ -28,6 +28,8 @@ public class MantlePlaceEditor : ModuleRules
 				"AssetTools",
 				"AssetRegistry",
 				"Landscape",
+				"MeshDescription",
+				"StaticMeshDescription",
 				"PCG",
 				"RHI",
 				"RenderCore",

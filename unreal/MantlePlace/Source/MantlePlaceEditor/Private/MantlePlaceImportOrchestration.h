@@ -55,6 +55,9 @@ void PlanSteps(
 TArray<FString> DescribeFormatSkips(
 	const FHandlers& Handlers, const FMantlePlaceVaultManifest& Manifest, const FMantlePlaceImportSelection& Selection);
 
+bool AnnounceScatterOff(
+	const FMantlePlaceImportSelection& Selection, int32 TreePointCount, const FString& TableName, TArray<FString>& Log);
+
 void RunPrepare(const FHandlers& Handlers, FMantlePlaceImportContext& Context);
 void RunImport(const FHandlers& Handlers, FMantlePlaceImportContext& Context);
 void RunFinalize(const FHandlers& Handlers, FMantlePlaceImportContext& Context);

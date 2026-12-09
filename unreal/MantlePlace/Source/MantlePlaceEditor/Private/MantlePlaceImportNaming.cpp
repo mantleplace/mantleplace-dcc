@@ -341,6 +341,21 @@ namespace MantlePlaceImportNaming
 			TEXT("%s%s_%s"), ActorLabelPrefix, ActorKindName(Kind), *ShortIdentity(Identity));
 	}
 
+	FString BuildingMeshName(int32 Index)
+	{
+		return FString::Printf(TEXT("SM_Building_%03d"), Index);
+	}
+
+	FString BuildingLabel(const FString& Identity, int32 Index)
+	{
+		return FString::Printf(TEXT("%sBuilding_%s_%03d"), ActorLabelPrefix, *ShortIdentity(Identity), Index);
+	}
+
+	FString BuildingsGroupFolder(const FString& ParentFolder)
+	{
+		return ParentFolder / TEXT("Buildings");
+	}
+
 	FString RoadSplineLabelPrefix(const FString& Identity)
 	{
 		return FString::Printf(TEXT("%sRoadSpline_%s_"), ActorLabelPrefix, *ShortIdentity(Identity));

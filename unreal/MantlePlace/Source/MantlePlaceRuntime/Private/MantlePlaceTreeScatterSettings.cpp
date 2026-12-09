@@ -130,7 +130,9 @@ FText UMantlePlaceTreeScatterSettings::GetNodeTooltipText() const
 {
 	return LOCTEXT("NodeTooltip",
 		"Scatters a Mantle Place bundle's tree points: binds the tree-points table's columns by name, drops points on "
-		"water, on excluded land cover and under no canopy, and writes each survivor's mesh and transform.");
+		"water, on excluded land cover and under no canopy, and writes each survivor's mesh and transform. The scatter "
+		"properties are set from the Mantle Place project settings on every rebuild, so an edit made on this node is "
+		"rebuilt away at the next import; change them in Project Settings > Plugins > Mantle Place instead.");
 }
 #endif
 

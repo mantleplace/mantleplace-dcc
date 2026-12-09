@@ -113,5 +113,11 @@ namespace MantlePlaceImportNaming
 
 	FString PublicRecordLabel(const FString& Identity, const FString& Family);
 
+	FString BuildingMeshName(int32 Index);
+
+	FString BuildingLabel(const FString& Identity, int32 Index);
+
+	FString BuildingsGroupFolder(const FString& ParentFolder);
+
 	void RenameToConvention(UObject* Asset);
 }

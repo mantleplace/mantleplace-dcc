@@ -2,6 +2,7 @@
 
 #include "MantlePlaceFoliageScatter.h"
 
+#include "MantlePlaceEditorSettings.h"
 #include "MantlePlaceFoliageVolume.h"
 #include "MantlePlaceTreeScatterSettings.h"
 
@@ -23,6 +24,16 @@
 
 namespace MantlePlaceFoliageScatter
 {
+void ApplySettings(FInputs& Inputs, const UMantlePlaceEditorSettings& Settings)
+{
+	Inputs.TreeMeshes = Settings.FoliageTreeMeshes;
+	Inputs.ShrubMeshes = Settings.FoliageShrubMeshes;
+	Inputs.ExcludedLandCoverClasses = Settings.FoliageExcludedLandCoverClasses;
+	Inputs.MinCanopyHeightM = Settings.FoliageMinCanopyHeightM;
+	Inputs.FullDensityCanopyHeightM = Settings.FoliageFullDensityCanopyHeightM;
+	Inputs.DensityScale = Settings.FoliageDensityScale;
+}
+
 UPCGGraph* BuildGraph(const FString& PackagePath, const FString& AssetName, const FInputs& Inputs, FString& OutError)
 {
 	if (Inputs.TreePoints == nullptr)
@@ -44,6 +55,10 @@ UPCGGraph* BuildGraph(const FString& PackagePath, const FString& AssetName, cons
 	ScatterSettings->WaterMask = Inputs.WaterMask;
 	ScatterSettings->LandCover = Inputs.LandCover;
 	ScatterSettings->AoiSizeCm = Inputs.AoiSizeCm;
+	ScatterSettings->ExcludedLandCoverClasses = Inputs.ExcludedLandCoverClasses;
+	ScatterSettings->MinCanopyHeightM = Inputs.MinCanopyHeightM;
+	ScatterSettings->FullDensityCanopyHeightM = Inputs.FullDensityCanopyHeightM;
+	ScatterSettings->DensityScale = Inputs.DensityScale;
 	for (const FSoftObjectPath& Path : Inputs.TreeMeshes)
 	{
 		ScatterSettings->TreeMeshes.Add(TSoftObjectPtr<UStaticMesh>(Path));

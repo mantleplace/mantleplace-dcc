@@ -2,6 +2,7 @@
 
 #include "MantlePlaceArtifactHandler.h"
 
+#include "MantlePlaceEditorSettings.h"
 #include "MantlePlaceImportManifest.h"
 #include "MantlePlaceImportNaming.h"
 #include "MantlePlaceImportTiming.h"
@@ -92,20 +93,34 @@ public:
 			return;
 		}
 		FString Err = Error;
-		AStaticMeshActor* BuildingsActor = Mesh != nullptr
-			? MantlePlaceMeshImporter::ImportBuildings(Ctx.World, Ctx.Manifest, Mesh, Err)
-			: nullptr;
-		if (BuildingsActor != nullptr)
+		const UMantlePlaceEditorSettings* Settings = GetDefault<UMantlePlaceEditorSettings>();
+		const bool bSplit = Settings != nullptr && Settings->bSplitBuildingsIntoActors;
+		TArray<AStaticMeshActor*> Actors;
+		if (Mesh != nullptr)
 		{
-			Ctx.Claim(BuildingsActor, MantlePlaceImportNaming::ActorLabel(
-				MantlePlaceImportNaming::EActorKind::Buildings, Ctx.Identity));
-			Ctx.Result.CreatedActors.Add(BuildingsActor->GetActorLabel());
-			Ctx.Log.Add(TEXT("Buildings (Buildings.glb) created."));
+			Actors = MantlePlaceMeshImporter::ImportBuildingActors(
+				Ctx.World, Ctx.Manifest, Mesh, Ctx.DestPackagePath, bSplit, Err);
 		}
-		else
+		if (Actors.IsEmpty())
 		{
 			Ctx.Log.Add(FString::Printf(TEXT("Buildings import skipped: %s"), *Err));
+			return;
 		}
+		if (Actors.Num() == 1)
+		{
+			Ctx.Claim(Actors[0], MantlePlaceImportNaming::ActorLabel(
+				MantlePlaceImportNaming::EActorKind::Buildings, Ctx.Identity));
+			Ctx.Result.CreatedActors.Add(Actors[0]->GetActorLabel());
+			Ctx.Log.Add(TEXT("Buildings (Buildings.glb) created."));
+			return;
+		}
+		for (int32 Index = 0; Index < Actors.Num(); ++Index)
+		{
+			Ctx.Claim(Actors[Index], MantlePlaceImportNaming::BuildingLabel(Ctx.Identity, Index));
+			Ctx.Result.CreatedActors.Add(Actors[Index]->GetActorLabel());
+		}
+		MantlePlaceMeshImporter::GroupBuildingActors(Actors, Actors[0]->GetFolderPath().ToString());
+		Ctx.Log.Add(FString::Printf(TEXT("Buildings (Buildings.glb) split into %d actors, one per connected building."), Actors.Num()));
 	}
 
 private:

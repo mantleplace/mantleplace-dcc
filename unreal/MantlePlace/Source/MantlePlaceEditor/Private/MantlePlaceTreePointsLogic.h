@@ -73,4 +73,6 @@ struct FMantlePlaceTreePointsLogic
 	static FString CutRows(const FString& CsvText, int32 Rows);
 
 	static const TArray<FName>& ColumnContract();
+
+	static FString ScatterOffNotice(int32 PointCount, const FString& TableName);
 };

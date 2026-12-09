@@ -337,3 +337,11 @@ FString FMantlePlaceTreePointsLogic::CutRows(const FString& CsvText, int32 Rows)
 	}
 	return CsvText;
 }
+
+FString FMantlePlaceTreePointsLogic::ScatterOffNotice(int32 PointCount, const FString& TableName)
+{
+	return FString::Printf(
+		TEXT("Foliage scatter is off, so no trees were placed in the level; %d tree points were written to the tree-points table %s. "
+			"To scatter them, turn on \"Generate a foliage scatter on import\" under Project Settings > Plugins > Mantle Place > Foliage, then import again."),
+		PointCount, *TableName);
+}

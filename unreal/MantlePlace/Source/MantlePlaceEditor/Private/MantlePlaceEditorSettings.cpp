@@ -16,6 +16,7 @@ UMantlePlaceEditorSettings::UMantlePlaceEditorSettings()
 	, MaxConsecutivePollFailures(DefaultMaxConsecutivePollFailures)
 	, WorldPartitionGridSize(DefaultWorldPartitionGridSize)
 {
+	FoliageExcludedLandCoverClasses = DefaultFoliageExcludedLandCoverClasses();
 	FoliageTreeMeshes.Add(FSoftObjectPath(DefaultFoliageTreeMesh()));
 	FoliageShrubMeshes.Add(FSoftObjectPath(DefaultFoliageShrubMesh()));
 }

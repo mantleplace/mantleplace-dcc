@@ -31,6 +31,16 @@ namespace MantlePlaceMeshImporter
 		UStaticMesh* Mesh,
 		FString& OutError);
 
+	TArray<AStaticMeshActor*> ImportBuildingActors(
+		UWorld* World,
+		const FMantlePlaceVaultManifest& Manifest,
+		UStaticMesh* Mesh,
+		const FString& DestPackagePath,
+		bool bSplit,
+		FString& OutError);
+
+	void GroupBuildingActors(const TArray<AStaticMeshActor*>& Actors, const FString& ParentFolder);
+
 	void ApplyCollision(AStaticMeshActor* Actor, EMantlePlaceMeshCollision Collision);
 
 	bool RestoreCollisionTurnedOff(AStaticMeshActor* Actor);
