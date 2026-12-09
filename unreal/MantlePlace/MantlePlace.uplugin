@@ -1,7 +1,7 @@
 {
 	"FileVersion": 3,
-	"Version": 12,
-	"VersionName": "0.9.1",
+	"Version": 13,
+	"VersionName": "0.10.0",
 	"EngineVersion": "5.8.0",
 	"FriendlyName": "Mantle Place",
 	"Description": "Imports Mantle Place bundles - real-world terrain, imagery, buildings and site vectors, placed in the level's own coordinate system.",
