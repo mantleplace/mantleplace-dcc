@@ -1,8 +1,8 @@
 {
-  "$comment": "A 3.1 bundle that lists the mapped-vegetation pair, `Basemap/Vegetation.gpkg` and `Basemap/Vegetation.dxf`, which a 3.1 file table adds (format.md \u00a76). The pair is an ODbL database, so each entry carries the role `database` and the OpenStreetMap source. A validator that knows only the 3.0 table warns on the names and never refuses.",
+  "$comment": "A 3.2 bundle that lists the mapped-vegetation pair, `Basemap/Vegetation.gpkg` and `Basemap/Vegetation.dxf`, which the 3.2 file table adds (format.md \u00a76). The pair is an ODbL database, so each entry carries the role `database` and the OpenStreetMap source. A validator that knows only the 3.0 table warns on the names and never refuses.",
   "files": {
     "Manifest.json": {
-      "version": "3.1.0",
+      "version": "3.2.0",
       "order": {
         "id": "corpus-bundle",
         "aoi": {
@@ -130,7 +130,14 @@
               "name": "OpenStreetMap",
               "license": "ODbL-1.0"
             }
-          ]
+          ],
+          "layer_counts": {
+            "trees": 120,
+            "shrubs": 40,
+            "rows": 60,
+            "hedges": 50,
+            "areas": 70
+          }
         },
         "Basemap/Vegetation.gpkg": {
           "subject": "Mapped trees, shrubs, tree rows, hedges and vegetation areas",
@@ -150,7 +157,14 @@
               "name": "OpenStreetMap",
               "license": "ODbL-1.0"
             }
-          ]
+          ],
+          "layer_counts": {
+            "trees": 120,
+            "shrubs": 40,
+            "rows": 60,
+            "hedges": 50,
+            "areas": 70
+          }
         },
         "Elevation/Elevation.tif": {
           "subject": "Ground elevation",
