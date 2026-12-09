@@ -23,6 +23,7 @@ struct FMantlePlaceManifestThreeLogic
 	static const TCHAR* BuildingsPath() { return TEXT("Basemap/Buildings.glb"); }
 	static const TCHAR* TreesPath() { return TEXT("Landcover/Trees.csv"); }
 	static const TCHAR* RoadsPath() { return TEXT("Basemap/Roads.csv"); }
+	static const TCHAR* VegetationPath() { return TEXT("Basemap/Vegetation.gpkg"); }
 	static const TCHAR* MaterialsFolder() { return TEXT("Materials/"); }
 	static const TCHAR* RecordsFolder() { return TEXT("Records/"); }
 

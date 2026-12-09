@@ -6,6 +6,8 @@
 #include "PCGElement.h"
 #include "PCGSettings.h"
 
+#include "MantlePlaceFoliageScatterLogic.h"
+
 #include "MantlePlaceTreeScatterSettings.generated.h"
 
 class UStaticMesh;
@@ -19,6 +21,23 @@ inline const TCHAR* HeightCm() { return TEXT("HeightCm"); }
 inline const TCHAR* CrownRadiusCm() { return TEXT("CrownRadiusCm"); }
 inline const TCHAR* GroundKnown() { return TEXT("bGroundKnown"); }
 }
+
+namespace MantlePlaceTreeScatter
+{
+MANTLEPLACERUNTIME_API bool ReadCoverageRaster(const TSoftObjectPtr<UTexture2D>& Pointer, MantlePlaceFoliageScatterLogic::FRaster& Out, FString& OutWhy);
+}
+
+USTRUCT(BlueprintType)
+struct MANTLEPLACERUNTIME_API FMantlePlaceMappedCrown
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mapped trees")
+	FVector2D PositionCm = FVector2D::ZeroVector;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mapped trees")
+	double HeightCm = 0.0;
+};
 
 /**
  * The Mantle Place tree scatter: the one node of the foliage graph that is ours.
@@ -89,6 +108,14 @@ public:
 	/** Seeds the thinning, the mesh choice and the yaw. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Scatter")
 	int32 ScatterSeed = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mapped trees", meta = (ToolTip = "The trunks of the mapped trees placed beside this scatter. A point within one's crown is not placed. Prepare for handover empties this list and regenerates."))
+	TArray<FMantlePlaceMappedCrown> MappedCrowns;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Mapped trees", meta = (ClampMin = "0", ToolTip = "A mapped tree's crown radius as a share of its height, used where a point states no crown radius of its own."))
+	double MappedCrownRadiusPerHeight = DefaultMappedCrownRadiusPerHeight;
+
+	static constexpr double DefaultMappedCrownRadiusPerHeight = 0.25;
 
 #if WITH_EDITOR
 	virtual FName GetDefaultNodeName() const override { return FName(TEXT("MantlePlaceTreeScatter")); }

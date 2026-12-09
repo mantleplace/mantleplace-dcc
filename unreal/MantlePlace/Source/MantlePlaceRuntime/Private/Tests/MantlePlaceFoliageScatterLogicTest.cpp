@@ -187,4 +187,83 @@ bool FMantlePlaceFoliageScatterInstanceTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FMantlePlaceFoliageScatterMappedTest,
+	"MantlePlace.Import.FoliageScatterLogic.MappedTrees",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+
+bool FMantlePlaceFoliageScatterMappedTest::RunTest(const FString& Parameters)
+{
+	FInputs Inputs;
+	Inputs.AoiSizeCm = Aoi;
+	Inputs.WaterMask = MakeRaster(EMantlePlaceCoverageMapping::Mask, 0);
+	Inputs.WaterMask.TrueValue = 255.0;
+	Inputs.WaterMask.FullScale = 255.0;
+	Inputs.WaterMask.Samples[5] = 255;
+	Inputs.LandCover = MakeRaster(EMantlePlaceCoverageMapping::Legend, 10);
+	Inputs.LandCover.FullScale = 255.0;
+	Inputs.LandCover.Samples[10] = 70;
+	Inputs.CanopyHeight = MakeRaster(EMantlePlaceCoverageMapping::Scale, 65535);
+	Inputs.CanopyHeight.MaxValue = 30.0;
+	Inputs.CanopyHeight.Samples[9] = 0;
+	FParams Params;
+
+	const FVector Trunk = CentreOf(0, 0);
+	const FCrownIndex Crowns({ FMappedCrown{ FVector2D(Trunk.X, Trunk.Y), 1000.0 } }, 0.25);
+	TestEqual(TEXT("a canopy point inside its own crown radius of a mapped trunk is dropped"),
+		Judge(Tree(Trunk + FVector(200.0, 0.0, 0.0), 1500.0f, 300.0f), Inputs, Params, nullptr, &Crowns), EVerdict::UnderMappedCrown);
+	TestEqual(TEXT("one beyond its own crown radius is kept"),
+		Judge(Tree(Trunk + FVector(400.0, 0.0, 0.0), 1500.0f, 300.0f), Inputs, Params, nullptr, &Crowns), EVerdict::Keep);
+	TestEqual(TEXT("with no crown of its own, the mapped tree's height-based crown drops it"),
+		Judge(Tree(Trunk + FVector(0.0, 240.0, 0.0), 1500.0f, 0.0f), Inputs, Params, nullptr, &Crowns), EVerdict::UnderMappedCrown);
+	TestEqual(TEXT("and keeps one beyond it"),
+		Judge(Tree(Trunk + FVector(0.0, 260.0, 0.0), 1500.0f, 0.0f), Inputs, Params, nullptr, &Crowns), EVerdict::Keep);
+	const FCrownIndex AcrossBorder({ FMappedCrown{ FVector2D(2010.0, 2010.0), 1000.0 } }, 0.25);
+	TestEqual(TEXT("a crown across a cell border still covers"),
+		Judge(Tree(FVector(1990.0, 1990.0, 0.0), 1500.0f, 300.0f), Inputs, Params, nullptr, &AcrossBorder), EVerdict::UnderMappedCrown);
+	const FCrownIndex NoCrowns;
+	TestEqual(TEXT("no mapped crowns: the verdict is the canopy scatter's"),
+		Judge(Tree(Trunk), Inputs, Params, nullptr, &NoCrowns), Judge(Tree(Trunk), Inputs, Params, nullptr));
+
+	FTreePoint Mapped = Tree(CentreOf(1, 1), 0.0f, 0.0f);
+	Mapped.bMapped = true;
+	TestEqual(TEXT("a mapped point on water stands"), Judge(Mapped, Inputs, Params, nullptr), EVerdict::Keep);
+	Mapped.PositionCm = CentreOf(2, 2);
+	TestEqual(TEXT("a mapped point on an excluded land cover stands"), Judge(Mapped, Inputs, Params, nullptr), EVerdict::Keep);
+	Mapped.PositionCm = CentreOf(1, 2);
+	TestEqual(TEXT("a mapped point under no canopy stands"), Judge(Mapped, Inputs, Params, nullptr), EVerdict::Keep);
+	FParams Thin = Params;
+	Thin.DensityScale = 0.0;
+	TestEqual(TEXT("a mapped point is never thinned"), Judge(Mapped, Inputs, Thin, nullptr), EVerdict::Keep);
+	TestEqual(TEXT("a mapped point is not dropped by its own crowns"), Judge(Mapped, Inputs, Params, nullptr, &Crowns), EVerdict::Keep);
+	Mapped.PositionCm = FVector(30000.0, 0.0, 0.0);
+	TestEqual(TEXT("a mapped point outside the AOI is not placed"), Judge(Mapped, Inputs, Params, nullptr), EVerdict::OutsideAoi);
+
+	FTreePoint Measured = Tree(CentreOf(0, 0), 900.0f, 0.0f);
+	Measured.bMapped = true;
+	TestEqual(TEXT("height: the point's own height_m first"), MappedHeightCm(Measured, Inputs, 1000.0), 900.0, 1e-3);
+	Measured.HeightCm = 0.0f;
+	TestEqual(TEXT("then the canopy height at the trunk"), MappedHeightCm(Measured, Inputs, 1000.0), 3000.0, 1e-3);
+	Measured.PositionCm = CentreOf(1, 2);
+	TestEqual(TEXT("a zero canopy is no height"), MappedHeightCm(Measured, Inputs, 1000.0), 1000.0, 1e-3);
+	TestEqual(TEXT("then the default"), MappedHeightCm(Measured, FInputs(), 1000.0), 1000.0, 1e-3);
+
+	TestEqual(TEXT("leaf type: broadleaved"), ParseLeafType(TEXT("broadleaved")), ELeafType::Broadleaved);
+	TestEqual(TEXT("leaf type: needleleaved"), ParseLeafType(TEXT(" Needleleaved ")), ELeafType::Needleleaved);
+	TestEqual(TEXT("leaf type: anything else is unknown"), ParseLeafType(TEXT("mixed")), ELeafType::Unknown);
+
+	auto All = [](EMeshList) { return true; };
+	auto Plain = [](EMeshList List) { return List == EMeshList::Tree || List == EMeshList::Shrub; };
+	auto TreesOnly = [](EMeshList List) { return List == EMeshList::Tree; };
+	TestEqual(TEXT("a broadleaved tree takes the broadleaved tree list"), ChooseMeshList(false, ELeafType::Broadleaved, All), EMeshList::BroadleavedTree);
+	TestEqual(TEXT("a needleleaved tree takes the needleleaved tree list"), ChooseMeshList(false, ELeafType::Needleleaved, All), EMeshList::NeedleleavedTree);
+	TestEqual(TEXT("a broadleaved shrub takes the broadleaved shrub list"), ChooseMeshList(true, ELeafType::Broadleaved, All), EMeshList::BroadleavedShrub);
+	TestEqual(TEXT("a needleleaved shrub takes the needleleaved shrub list"), ChooseMeshList(true, ELeafType::Needleleaved, All), EMeshList::NeedleleavedShrub);
+	TestEqual(TEXT("an empty leaf list falls back to the tree list"), ChooseMeshList(false, ELeafType::Needleleaved, Plain), EMeshList::Tree);
+	TestEqual(TEXT("an empty leaf list falls back to the shrub list"), ChooseMeshList(true, ELeafType::Broadleaved, Plain), EMeshList::Shrub);
+	TestEqual(TEXT("and an empty shrub list to the tree list"), ChooseMeshList(true, ELeafType::Broadleaved, TreesOnly), EMeshList::Tree);
+	TestEqual(TEXT("no leaf type: the tree or shrub list"), ChooseMeshList(true, ELeafType::Unknown, All), EMeshList::Shrub);
+	return true;
+}
+
 #endif

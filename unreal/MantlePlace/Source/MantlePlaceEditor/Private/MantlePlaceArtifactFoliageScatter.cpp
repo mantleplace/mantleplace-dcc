@@ -73,6 +73,22 @@ public:
 		Inputs.GroundMinZCm = Ctx.Manifest.Heightmap.ZMinM * 100.0;
 		Inputs.GroundMaxZCm = Ctx.Manifest.Heightmap.ZMaxM * 100.0;
 		MantlePlaceFoliageScatter::ApplySettings(Inputs, *GetDefault<UMantlePlaceEditorSettings>());
+		Inputs.MappedPoints = Ctx.MappedTrees;
+		const MantlePlaceFoliageScatter::FMappedPlacement Mapped = MantlePlaceFoliageScatter::PlaceMapped(Ctx.World, Inputs);
+		Inputs.MappedCrowns = Mapped.Crowns;
+		if (Mapped.Actor != nullptr)
+		{
+			const TArray<FString> ScatterSources = Ctx.SourcePaths;
+			Ctx.SourcePaths = { Ctx.Manifest.Vegetation.Path };
+			Ctx.Claim(Mapped.Actor, MantlePlaceImportNaming::ActorLabel(MantlePlaceImportNaming::EActorKind::MappedTrees, Ctx.Identity));
+			Ctx.SourcePaths = ScatterSources;
+		}
+		if (!Ctx.MappedTrees.IsEmpty())
+		{
+			Ctx.Log.Add(FString::Printf(TEXT("Mapped trees placed: %d of %d, under the order's ODbL folder; a canopy point within one's crown is not placed "
+				"until Prepare for handover removes them (%d outside the AOI, %d with no ground under them, %d with no mesh or height)."),
+				Mapped.Placed, Ctx.MappedTrees.Num(), Mapped.OutsideAoi, Mapped.NoGround, Mapped.NoMesh));
+		}
 
 		FString Error;
 		UPCGGraph* Graph = MantlePlaceFoliageScatter::BuildGraph(

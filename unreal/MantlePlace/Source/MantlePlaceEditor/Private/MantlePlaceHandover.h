@@ -11,6 +11,7 @@ struct FMantlePlaceHandoverReport
 	TArray<FString> Removed;
 	TArray<FString> Swapped;
 	TArray<FString> CreditActors;
+	TArray<FString> Rescattered;
 	TArray<FString> Notes;
 
 	FString Summary() const;

@@ -338,6 +338,28 @@ FString FMantlePlaceTreePointsLogic::CutRows(const FString& CsvText, int32 Rows)
 	return CsvText;
 }
 
+TArray<MantlePlaceFoliageScatterLogic::FTreePoint> FMantlePlaceTreePointsLogic::MappedPoints(
+    const TArray<FMantlePlaceMappedTreeRow>& Rows,
+    double OriginEastingM,
+    double OriginNorthingM,
+    TFunctionRef<FVector(const FVector&)> ToLevelFrame)
+{
+	TArray<MantlePlaceFoliageScatterLogic::FTreePoint> Points;
+	Points.Reserve(Rows.Num());
+	for (const FMantlePlaceMappedTreeRow& Row : Rows)
+	{
+		MantlePlaceFoliageScatterLogic::FTreePoint& Point = Points.AddDefaulted_GetRef();
+		Point.PositionCm = ToLevelFrame(FMantlePlaceVaultManifest::ProjectedToUeCm(
+		    Row.Easting - OriginEastingM, Row.Northing - OriginNorthingM, Row.bHasElevation ? Row.Elevation : 0.0));
+		Point.bGroundKnown = Row.bHasElevation;
+		Point.bShrub = Row.bShrub;
+		Point.bMapped = true;
+		Point.HeightCm = static_cast<float>(Row.HeightM * 100.0);
+		Point.Leaf = MantlePlaceFoliageScatterLogic::ParseLeafType(Row.LeafType);
+	}
+	return Points;
+}
+
 FString FMantlePlaceTreePointsLogic::ScatterOffNotice(int32 PointCount, const FString& TableName)
 {
 	return FString::Printf(

@@ -193,6 +193,8 @@ bool FMantlePlaceImportNamingTest::RunTest(const FString& Parameters)
 			ActorLabel(EActorKind::Buildings, Identity), FString(TEXT("MP_Buildings_a1b2c3d4")));
 		TestEqual(TEXT("foliage label"),
 			ActorLabel(EActorKind::Foliage, Identity), FString(TEXT("MP_Foliage_a1b2c3d4")));
+		TestEqual(TEXT("mapped trees label"),
+			ActorLabel(EActorKind::MappedTrees, Identity), FString(TEXT("MP_MappedTrees_a1b2c3d4")));
 
 		TestEqual(TEXT("Extent box label (no identity: it belongs to no import)"),
 			ExtentBoxLabel(), FString(TEXT("MP_ExtentBox")));
@@ -225,7 +227,8 @@ bool FMantlePlaceImportNamingTest::RunTest(const FString& Parameters)
 		const FString Labels[] = { ActorLabel(EActorKind::Landscape, Identity),
 		                           ActorLabel(EActorKind::Mesh, Identity),
 		                           ActorLabel(EActorKind::Buildings, Identity),
-		                           ActorLabel(EActorKind::Foliage, Identity) };
+		                           ActorLabel(EActorKind::Foliage, Identity),
+		                           ActorLabel(EActorKind::MappedTrees, Identity) };
 		for (int32 I = 0; I < UE_ARRAY_COUNT(Labels); ++I)
 		{
 			for (int32 J = I + 1; J < UE_ARRAY_COUNT(Labels); ++J)

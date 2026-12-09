@@ -57,6 +57,7 @@ namespace MantlePlaceImportNaming
 			case EActorKind::Mesh:      return TEXT("Mesh");
 			case EActorKind::Buildings: return TEXT("Buildings");
 			case EActorKind::Foliage:   return TEXT("Foliage");
+			case EActorKind::MappedTrees: return TEXT("MappedTrees");
 			}
 			checkNoEntry();
 			return TEXT("Actor");

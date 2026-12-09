@@ -7,6 +7,8 @@
 #include "MantlePlaceImportOrchestration.h"
 #include "MantlePlaceLandcoverTypes.h"
 #include "MantlePlaceManifestJson.h"
+#include "MantlePlaceMappedTreesGpkg.h"
+#include "MantlePlacePublicRecordsLogic.h"
 #include "MantlePlaceTreePointsLogic.h"
 
 #include "MantlePlaceEditorSettings.h"
@@ -56,6 +58,43 @@ FMantlePlaceTreeLevelEntry ReadLevelEntry(const TSharedPtr<FJsonObject>& Levels,
 		Entry.HorizontalUnits = GetString(*Member, TEXT("horizontal_units"));
 	}
 	return Entry;
+}
+
+void ReadMappedTrees(FMantlePlaceImportContext& Ctx)
+{
+	const FMantlePlaceVaultManifest& Manifest = Ctx.Manifest;
+	const FMantlePlaceMappedVegetationBlock& Vegetation = Manifest.Vegetation;
+	FString Refusal;
+	if (!FMantlePlacePublicRecordsLogic::CanPlaceFrame(Vegetation.Frame, Manifest.Georef.CrsProjected, Refusal))
+	{
+		Ctx.Log.Add(FString::Printf(TEXT("Mapped trees not placed (%s): %s."), *Vegetation.Path, *Refusal));
+		return;
+	}
+	TArray<uint8> Bytes;
+	if (!Ctx.ReadBytes(Vegetation.Path, Bytes))
+	{
+		Ctx.Log.Add(FString::Printf(TEXT("Mapped trees skipped: bundle is missing %s."), *Vegetation.Path));
+		return;
+	}
+	TArray<FMantlePlaceMappedTreeRow> Rows;
+	int32 Unreadable = 0;
+	FString Error;
+	if (!FMantlePlaceMappedTreesGpkg::ReadBytes(Bytes, Rows, Unreadable, Error))
+	{
+		Ctx.Log.Add(FString::Printf(TEXT("Mapped trees skipped (%s): %s"), *Vegetation.Path, *Error));
+		return;
+	}
+	Ctx.MappedTrees = FMantlePlaceTreePointsLogic::MappedPoints(
+		Rows, Manifest.Georef.OriginEastingM, Manifest.Georef.OriginNorthingM,
+		[&Manifest](const FVector& Local) { return Manifest.ToLevelFrame(Local); });
+	int32 Shrubs = 0;
+	for (const FMantlePlaceMappedTreeRow& Row : Rows)
+	{
+		Shrubs += Row.bShrub ? 1 : 0;
+	}
+	Ctx.Log.Add(FString::Printf(TEXT("Mapped trees read (%s): %d tree(s), %d shrub(s)%s."), *Vegetation.Path,
+		Rows.Num() - Shrubs, Shrubs,
+		Unreadable > 0 ? *FString::Printf(TEXT("; %d feature(s) not a readable point were left out"), Unreadable) : TEXT("")));
 }
 
 EMantlePlaceTreeLevel RequestedLevel()
@@ -108,6 +147,10 @@ public:
 		{
 			const FMantlePlaceResolvedTreeLevel Level = FMantlePlaceTreePointsLogic::ResolveLevel(M.Foliage, RequestedLevel());
 			Out.Add(FMantlePlaceDeclaredArtifact{ Level.Path, Level.Sha256 });
+			if (M.Vegetation.bPresent)
+			{
+				Out.Add(FMantlePlaceDeclaredArtifact{ M.Vegetation.Path, M.Vegetation.Sha256 });
+			}
 		}
 	}
 
@@ -209,6 +252,10 @@ public:
 				? TEXT("valid but unverified: the manifest publishes no digest for it")
 				: TEXT("verified against the manifest's sha256")));
 		MantlePlaceImportOrchestration::AnnounceScatterOff(Ctx.Selection, Rows.Num(), AssetName, Ctx.Log);
+		if (Manifest.Vegetation.bPresent && Ctx.Selection.Includes(MantlePlaceArtifactId::FoliageScatter()))
+		{
+			ReadMappedTrees(Ctx);
+		}
 	}
 };
 }

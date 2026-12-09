@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "MantlePlaceDataLayerLogic.h"
+#include "MantlePlaceFoliageScatterLogic.h"
 #include "MantlePlaceImportTypes.h"
 #include "MantlePlaceIntegrityLogic.h"
 
@@ -80,6 +81,7 @@ struct FMantlePlaceImportContext
 
 	TMap<FString, UTexture2D*> CoverageTextures;
 	UDataTable* TreePointsTable = nullptr;
+	TArray<MantlePlaceFoliageScatterLogic::FTreePoint> MappedTrees;
 
 	bool bAllRequestedSucceeded = true;
 

@@ -328,11 +328,8 @@ void ReadTrees(const FThreeContext& C, double SiteHeightM)
 	F.bPresent = true;
 }
 
-void ReadRecords(const FThreeContext& C, const TSharedPtr<FJsonObject>& Root)
+FMantlePlaceRecordFrame GeoreferencedFrame(const TSharedPtr<FJsonObject>& Root)
 {
-	const FString Folder = FMantlePlaceManifestThreeLogic::RecordsFolder();
-	FMantlePlacePublicRecordsBlock& Block = C.M.PublicRecords;
-
 	FMantlePlaceRecordFrame Frame;
 	const TSharedPtr<FJsonObject>* Frames = GetObject(Root, TEXT("frames"));
 	const TSharedPtr<FJsonObject>* Georeferenced = Frames != nullptr ? GetObject(*Frames, TEXT("georeferenced")) : nullptr;
@@ -344,6 +341,32 @@ void ReadRecords(const FThreeContext& C, const TSharedPtr<FJsonObject>& Root)
 			Horizontal != nullptr ? GetString(*Horizontal, TEXT("code")) : FString(), Unit != nullptr && (*Unit)->HasTypedField<EJson::Number>(TEXT("to_metres")),
 			Unit != nullptr ? GetNumber(*Unit, TEXT("to_metres")) : 0.0, Unit != nullptr ? GetString(*Unit, TEXT("name")) : FString());
 	}
+	return Frame;
+}
+
+void ReadVegetation(const FThreeContext& C, const TSharedPtr<FJsonObject>& Root)
+{
+	const FString Path = FMantlePlaceManifestThreeLogic::VegetationPath();
+	const FMantlePlaceBundleFile* File = C.Read.Files.FindByPredicate(
+		[&Path](const FMantlePlaceBundleFile& F) { return F.Path.Equals(Path, ESearchCase::IgnoreCase); });
+	const TSharedPtr<FJsonObject> Entry = File != nullptr ? C.FindEntry(File->Path) : nullptr;
+	if (File == nullptr || !Entry.IsValid())
+	{
+		return;
+	}
+	FMantlePlaceMappedVegetationBlock& V = C.M.Vegetation;
+	V.Path = File->EntryName;
+	V.Sha256 = GetString(Entry, TEXT("sha256"));
+	V.Frame = GeoreferencedFrame(Root);
+	V.bPresent = true;
+}
+
+void ReadRecords(const FThreeContext& C, const TSharedPtr<FJsonObject>& Root)
+{
+	const FString Folder = FMantlePlaceManifestThreeLogic::RecordsFolder();
+	FMantlePlacePublicRecordsBlock& Block = C.M.PublicRecords;
+
+	const FMantlePlaceRecordFrame Frame = GeoreferencedFrame(Root);
 
 	auto IsRecordFile = [&Folder](const FString& Path, FString& OutKind)
 	{
@@ -640,6 +663,7 @@ bool FMantlePlaceManifestThreeLogic::ToVaultManifest(const FMantlePlaceBundleRea
 		ReadMaterials(C);
 	}
 	ReadRecords(C, Root);
+	ReadVegetation(C, Root);
 
 	C.Skip(CoverageId, NoHostReadyFileReason(TEXT("the slope, aspect, hillshade, land-cover, canopy-height and NDVI "
 		"layers")));

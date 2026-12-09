@@ -4,6 +4,9 @@
 
 #include "CoreMinimal.h"
 
+#include "MantlePlaceFoliageScatterLogic.h"
+#include "MantlePlaceTreeScatterSettings.h"
+
 class AActor;
 class AMantlePlaceFoliageVolume;
 class UDataTable;
@@ -29,9 +32,32 @@ struct FInputs
 	double MinCanopyHeightM = 0.5;
 	double FullDensityCanopyHeightM = 3.0;
 	double DensityScale = 1.0;
+	TArray<MantlePlaceFoliageScatterLogic::FTreePoint> MappedPoints;
+	TArray<FMantlePlaceMappedCrown> MappedCrowns;
+	TArray<FSoftObjectPath> BroadleavedTreeMeshes;
+	TArray<FSoftObjectPath> NeedleleavedTreeMeshes;
+	TArray<FSoftObjectPath> BroadleavedShrubMeshes;
+	TArray<FSoftObjectPath> NeedleleavedShrubMeshes;
+	double MappedTreeDefaultHeightM = 10.0;
+	double MappedShrubDefaultHeightM = 2.0;
+	double MappedCrownRadiusPerHeight = UMantlePlaceTreeScatterSettings::DefaultMappedCrownRadiusPerHeight;
+};
+
+struct FMappedPlacement
+{
+	AActor* Actor = nullptr;
+	TArray<FMantlePlaceMappedCrown> Crowns;
+	int32 Placed = 0;
+	int32 OutsideAoi = 0;
+	int32 NoGround = 0;
+	int32 NoMesh = 0;
 };
 
 void ApplySettings(FInputs& Inputs, const UMantlePlaceEditorSettings& Settings);
+
+FMappedPlacement PlaceMapped(UWorld* World, const FInputs& Inputs);
+
+bool ReleaseMappedCrowns(AMantlePlaceFoliageVolume* Volume);
 
 UPCGGraph* BuildGraph(const FString& PackagePath, const FString& AssetName, const FInputs& Inputs, FString& OutError);
 

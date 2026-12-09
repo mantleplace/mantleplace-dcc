@@ -2,6 +2,8 @@
 
 #include "MantlePlaceHandover.h"
 
+#include "MantlePlaceFoliageScatter.h"
+#include "MantlePlaceFoliageVolume.h"
 #include "MantlePlaceImportNaming.h"
 #include "MantlePlaceImportOrchestration.h"
 #include "MantlePlaceMeshImporter.h"
@@ -15,6 +17,7 @@
 #include "EngineUtils.h"
 #include "GameFramework/Actor.h"
 #include "HAL/IConsoleManager.h"
+#include "PCGComponent.h"
 #include "ScopedTransaction.h"
 
 #define LOCTEXT_NAMESPACE "MantlePlaceHandover"
@@ -80,6 +83,11 @@ FString FMantlePlaceHandoverReport::Summary() const
 	TArray<FString> Lines;
 	Lines.Add(FString::Printf(TEXT("Prepare for handover: %d ODbL actor(s) removed (%d swapped for a Produced Work), %d credit actor(s) written."),
 		Removed.Num(), Swapped.Num(), CreditActors.Num()));
+	if (!Rescattered.IsEmpty())
+	{
+		Lines.Add(FString::Printf(TEXT("%d foliage scatter(s) regenerated with the canopy points the mapped trees had displaced: %s."),
+			Rescattered.Num(), *FString::Join(Rescattered, TEXT(", "))));
+	}
 	Lines.Append(Notes);
 	return FString::Join(Lines, TEXT("\n"));
 }
@@ -148,6 +156,18 @@ FMantlePlaceHandoverReport MantlePlaceHandover::Prepare(UWorld* World)
 		{
 			World->EditorDestroyActor(Actors[Index], true);
 		}
+	}
+
+	for (TActorIterator<AMantlePlaceFoliageVolume> It(World); It; ++It)
+	{
+		FString Identity;
+		if (!MantlePlaceImportNaming::TagValue(**It, MantlePlaceImportNaming::ImportTagPrefix(), Identity)
+			|| !MantlePlaceFoliageScatter::ReleaseMappedCrowns(*It))
+		{
+			continue;
+		}
+		MantlePlaceFoliageScatter::Generate(*It, It->Pcg != nullptr ? It->Pcg->GetGraph() : nullptr);
+		Report.Rescattered.Add(It->GetActorLabel());
 	}
 
 	for (const MantlePlaceOdblLogic::FHandoverCredit& Credit : Plan.Credits)

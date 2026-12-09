@@ -8,6 +8,7 @@
 
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Components/BoxComponent.h"
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Elements/IO/PCGDataTableElement.h"
 #include "Elements/PCGStaticMeshSpawner.h"
 #include "Engine/DataTable.h"
@@ -19,6 +20,7 @@
 #include "PCGCommon.h"
 #include "PCGComponent.h"
 #include "PCGGraph.h"
+#include "PCGNode.h"
 #include "Subsystems/PCGSubsystem.h"
 #include "UObject/Package.h"
 
@@ -32,6 +34,175 @@ void ApplySettings(FInputs& Inputs, const UMantlePlaceEditorSettings& Settings)
 	Inputs.MinCanopyHeightM = Settings.FoliageMinCanopyHeightM;
 	Inputs.FullDensityCanopyHeightM = Settings.FoliageFullDensityCanopyHeightM;
 	Inputs.DensityScale = Settings.FoliageDensityScale;
+	Inputs.BroadleavedTreeMeshes = Settings.FoliageBroadleavedTreeMeshes;
+	Inputs.NeedleleavedTreeMeshes = Settings.FoliageNeedleleavedTreeMeshes;
+	Inputs.BroadleavedShrubMeshes = Settings.FoliageBroadleavedShrubMeshes;
+	Inputs.NeedleleavedShrubMeshes = Settings.FoliageNeedleleavedShrubMeshes;
+	Inputs.MappedTreeDefaultHeightM = Settings.FoliageMappedTreeDefaultHeightM;
+	Inputs.MappedShrubDefaultHeightM = Settings.FoliageMappedShrubDefaultHeightM;
+	Inputs.MappedCrownRadiusPerHeight = Settings.FoliageMappedCrownRadiusPerHeight;
+}
+
+namespace
+{
+struct FLoadedMesh
+{
+	UStaticMesh* Mesh = nullptr;
+	FBox Bounds = FBox(ForceInit);
+};
+
+TArray<FLoadedMesh> LoadMeshes(const TArray<FSoftObjectPath>& Paths)
+{
+	TArray<FLoadedMesh> Out;
+	for (const FSoftObjectPath& Path : Paths)
+	{
+		if (UStaticMesh* Mesh = TSoftObjectPtr<UStaticMesh>(Path).LoadSynchronous())
+		{
+			Out.Add(FLoadedMesh{ Mesh, Mesh->GetBoundingBox() });
+		}
+	}
+	return Out;
+}
+
+const TArray<FSoftObjectPath>& MeshPaths(const FInputs& Inputs, MantlePlaceFoliageScatterLogic::EMeshList List)
+{
+	using MantlePlaceFoliageScatterLogic::EMeshList;
+	switch (List)
+	{
+	case EMeshList::Shrub: return Inputs.ShrubMeshes;
+	case EMeshList::BroadleavedTree: return Inputs.BroadleavedTreeMeshes;
+	case EMeshList::NeedleleavedTree: return Inputs.NeedleleavedTreeMeshes;
+	case EMeshList::BroadleavedShrub: return Inputs.BroadleavedShrubMeshes;
+	case EMeshList::NeedleleavedShrub: return Inputs.NeedleleavedShrubMeshes;
+	default: return Inputs.TreeMeshes;
+	}
+}
+
+UMantlePlaceTreeScatterSettings* ScatterNodeOf(UPCGGraph* Graph)
+{
+	if (Graph == nullptr)
+	{
+		return nullptr;
+	}
+	for (UPCGNode* Node : Graph->GetNodes())
+	{
+		if (UMantlePlaceTreeScatterSettings* Settings = Node != nullptr ? Cast<UMantlePlaceTreeScatterSettings>(Node->GetSettings()) : nullptr)
+		{
+			return Settings;
+		}
+	}
+	return nullptr;
+}
+}
+
+FMappedPlacement PlaceMapped(UWorld* World, const FInputs& Inputs)
+{
+	using namespace MantlePlaceFoliageScatterLogic;
+	FMappedPlacement Result;
+	if (World == nullptr || Inputs.MappedPoints.IsEmpty())
+	{
+		return Result;
+	}
+
+	MantlePlaceFoliageScatterLogic::FInputs Logic;
+	Logic.AoiSizeCm = Inputs.AoiSizeCm;
+	FString Why;
+	if (Inputs.CanopyHeight != nullptr)
+	{
+		MantlePlaceTreeScatter::ReadCoverageRaster(TSoftObjectPtr<UTexture2D>(Inputs.CanopyHeight), Logic.CanopyHeight, Why);
+	}
+	const FParams Params;
+
+	TMap<EMeshList, TArray<FLoadedMesh>> Loaded;
+	for (const EMeshList List : { EMeshList::Tree, EMeshList::Shrub, EMeshList::BroadleavedTree, EMeshList::NeedleleavedTree,
+			 EMeshList::BroadleavedShrub, EMeshList::NeedleleavedShrub })
+	{
+		Loaded.Add(List, LoadMeshes(MeshPaths(Inputs, List)));
+	}
+
+	TMap<UStaticMesh*, TArray<FTransform>> Instances;
+	for (const FTreePoint& Point : Inputs.MappedPoints)
+	{
+		if (Judge(Point, Logic, Params, nullptr) != EVerdict::Keep)
+		{
+			++Result.OutsideAoi;
+			continue;
+		}
+		const double DefaultCm = (Point.bShrub ? Inputs.MappedShrubDefaultHeightM : Inputs.MappedTreeDefaultHeightM) * 100.0;
+		const double HeightCm = MappedHeightCm(Point, Logic, DefaultCm);
+		const EMeshList List = ChooseMeshList(Point.bShrub, Point.Leaf,
+			[&Loaded](EMeshList Candidate) { return !Loaded.FindChecked(Candidate).IsEmpty(); });
+		const TArray<FLoadedMesh>& Meshes = Loaded.FindChecked(List);
+		const int32 Pick = PickMesh(Point.PositionCm, Meshes.Num(), Params.Seed);
+		if (Pick == INDEX_NONE || HeightCm <= 0.0)
+		{
+			++Result.NoMesh;
+			continue;
+		}
+		double GroundZ = Point.PositionCm.Z;
+		if (!Point.bGroundKnown)
+		{
+			FHitResult Hit;
+			if (!World->LineTraceSingleByChannel(Hit, FVector(Point.PositionCm.X, Point.PositionCm.Y, 1.0e6),
+				FVector(Point.PositionCm.X, Point.PositionCm.Y, -1.0e6), ECC_WorldStatic))
+			{
+				++Result.NoGround;
+				continue;
+			}
+			GroundZ = Hit.ImpactPoint.Z;
+		}
+		Instances.FindOrAdd(Meshes[Pick].Mesh).Add(InstanceTransform(Point, HeightCm, GroundZ, Meshes[Pick].Bounds, Params.Seed));
+		FMantlePlaceMappedCrown& Crown = Result.Crowns.AddDefaulted_GetRef();
+		Crown.PositionCm = FVector2D(Point.PositionCm.X, Point.PositionCm.Y);
+		Crown.HeightCm = HeightCm;
+		++Result.Placed;
+	}
+	if (Instances.IsEmpty())
+	{
+		return Result;
+	}
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AActor* Actor = World->SpawnActor<AActor>(AActor::StaticClass(), FTransform::Identity, SpawnParams);
+	if (Actor == nullptr)
+	{
+		Result.Placed = 0;
+		Result.Crowns.Reset();
+		return Result;
+	}
+	USceneComponent* Root = NewObject<USceneComponent>(Actor, TEXT("Root"), RF_Transactional);
+	Root->SetMobility(EComponentMobility::Static);
+	Actor->SetRootComponent(Root);
+	Actor->AddInstanceComponent(Root);
+	Root->RegisterComponent();
+	for (TPair<UStaticMesh*, TArray<FTransform>>& Pair : Instances)
+	{
+		UHierarchicalInstancedStaticMeshComponent* Component =
+			NewObject<UHierarchicalInstancedStaticMeshComponent>(Actor, NAME_None, RF_Transactional);
+		Component->SetMobility(EComponentMobility::Static);
+		Component->SetStaticMesh(Pair.Key);
+		Component->SetupAttachment(Root);
+		Actor->AddInstanceComponent(Component);
+		Component->RegisterComponent();
+		Component->AddInstances(Pair.Value, false, true);
+	}
+	Result.Actor = Actor;
+	return Result;
+}
+
+bool ReleaseMappedCrowns(AMantlePlaceFoliageVolume* Volume)
+{
+	UPCGComponent* Component = Volume != nullptr ? Volume->Pcg.Get() : nullptr;
+	UMantlePlaceTreeScatterSettings* Node = Component != nullptr ? ScatterNodeOf(Component->GetGraph()) : nullptr;
+	if (Node == nullptr || Node->MappedCrowns.IsEmpty())
+	{
+		return false;
+	}
+	Node->Modify();
+	Node->MappedCrowns.Empty();
+	Node->MarkPackageDirty();
+	return true;
 }
 
 UPCGGraph* BuildGraph(const FString& PackagePath, const FString& AssetName, const FInputs& Inputs, FString& OutError)
@@ -59,6 +230,8 @@ UPCGGraph* BuildGraph(const FString& PackagePath, const FString& AssetName, cons
 	ScatterSettings->MinCanopyHeightM = Inputs.MinCanopyHeightM;
 	ScatterSettings->FullDensityCanopyHeightM = Inputs.FullDensityCanopyHeightM;
 	ScatterSettings->DensityScale = Inputs.DensityScale;
+	ScatterSettings->MappedCrowns = Inputs.MappedCrowns;
+	ScatterSettings->MappedCrownRadiusPerHeight = Inputs.MappedCrownRadiusPerHeight;
 	for (const FSoftObjectPath& Path : Inputs.TreeMeshes)
 	{
 		ScatterSettings->TreeMeshes.Add(TSoftObjectPtr<UStaticMesh>(Path));
