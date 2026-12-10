@@ -73,7 +73,7 @@ Every data file belongs to one of two families, and its extension says which.
 
 - its origin is the site origin, one point the manifest states in longitude, latitude and height, and again in the projected CRS whose grid the frame's axes follow;
 - x points east and y north along that grid, and z up; a height is metres above the site origin's height, in the vertical datum the manifest names for the frame;
-- it is flat by definition: no curvature, no projection and no rotation inside it. The angle between its grid north and true north at the origin is stated once (§9.4), for a host that sets one.
+- it is flat by definition: no curvature, no projection and no rotation inside it. The angle between its grid north and true north at the origin is stated once (§9.4), for information only: a host that sets a project's angle to true north sets it to zero.
 
 Each host-ready format holds that frame in its own convention, which is fixed here and never assumed by a reader for a format that states its own:
 
@@ -230,7 +230,7 @@ Facts about the whole bundle, stated once: the order's identity (the one identif
 
 Both frames are stated once, for every file of their family (§4).
 
-- **The georeferenced frame:** the order's projected CRS, its vertical CRS and geoid, the horizontal linear unit and the vertical linear unit, each as a factor to metres so no reader maps "foot" to the wrong foot, and the order of the horizontal axes. It also states the grid rotation at the site origin: the angle between the CRS's grid north and true north there.
+- **The georeferenced frame:** the order's projected CRS, its vertical CRS and geoid, the horizontal linear unit and the vertical linear unit, each as a factor to metres so no reader maps "foot" to the wrong foot, and the order of the horizontal axes. It also states the grid rotation at the site origin: the angle between the CRS's grid north and true north there. It is information only: no host applies it as a project angle, because every file is drawn on the order's grid.
 - **The local site frame:** the site origin, as longitude, latitude, height above the ellipsoid and height in the frame's vertical datum, and again as x, y and z in the projected CRS whose grid the frame's axes follow, with that CRS and its unit; the vertical datum its heights are in; and its unit, which is the metre on every order.
 
 A CRS is named whole: a code, a PROJJSON object or a WKT2 string, with the horizontal and vertical CRS as separate references. No reader takes a compound code apart.
@@ -352,7 +352,7 @@ The inventory in [`docs/import-inventory.md`](../docs/import-inventory.md#every-
 | R02 | Frames: the site origin as x and y in the georeferenced frame's CRS, with its unit |
 | R03 | Frames: the georeferenced frame's horizontal CRS |
 | R04 | Frames: the georeferenced frame's vertical CRS, and the site origin's height in it |
-| R05 | Frames: the grid rotation at the site origin |
+| R05 | Dropped as a value: a host that sets a project's angle to true north sets it to zero, because every host-ready and georeferenced file is drawn on the order's grid (§4). The frames' grid rotation is information only |
 | R06 | Dropped as a value: a file's family settles it. Every georeferenced file is absolute in the order's CRS, every host-ready file is offsets in the local site frame |
 | R07 | Frames: the georeferenced frame's CRS, and the CRS the local site frame's axes follow |
 | R08 | Frames: the site origin in the georeferenced frame, with its unit |

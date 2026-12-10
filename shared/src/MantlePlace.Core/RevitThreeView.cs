@@ -137,7 +137,7 @@ internal static class RevitThreeView
             {
                 CrsProjected = georeferenced.HorizontalCrs.Code ?? string.Empty,
                 VerticalDatum = groundDatum ?? string.Empty,
-                GridRotationDeg = local.GridRotationDegrees,
+                GridRotationDeg = 0.0,
                 Origin = origin,
                 Declared = true,
             },
