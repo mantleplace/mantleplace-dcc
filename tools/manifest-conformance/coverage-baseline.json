@@ -78,6 +78,7 @@
     "bundle.v3CatalogCountMissing": [],
     "bundle.v3CatalogEntryMissing": [],
     "bundle.v3CatalogFileMissing": [],
+    "bundle.v3ElevationSource": [],
     "bundle.v3FileRemoved": [],
     "bundle.v3FileUnknown": [],
     "bundle.v3FramesAxisOrderUnknown": [],
@@ -527,6 +528,11 @@
       "unreal"
     ],
     "reader.v3CatalogFileMissing": [
+      "autocad",
+      "revit",
+      "unreal"
+    ],
+    "reader.v3ElevationSource": [
       "autocad",
       "revit",
       "unreal"
