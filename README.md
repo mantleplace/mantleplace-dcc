@@ -11,9 +11,9 @@ tools designers actually work in.
 
 Licensed under [Apache 2.0](LICENSE), except the prose in [`spec/`](spec/), which is CC BY 4.0. The name is not covered — see [TRADEMARK.md](TRADEMARK.md).
 
-![Drawing an area of interest on mantle.place: the price updates with every size step](https://mantle.place/media/importer/hero-draw-to-price.gif)
+![Drawing an area of interest on mantle.place and sizing it to the site](https://mantle.place/media/importer/hero-draw-to-price.gif)
 
-*Draw the area and watch the price follow it. Every capture on this page is the live platform and the
+*Draw the area and size it to your site. Every capture on this page is the live platform and the
 released plugin, recorded in one unattended pass.*
 
 [![Mantle Place film: site context for any site you draw](https://i.ytimg.com/vi/-FzGyRF0NDg/maxresdefault.jpg)](https://youtu.be/-FzGyRF0NDg)
