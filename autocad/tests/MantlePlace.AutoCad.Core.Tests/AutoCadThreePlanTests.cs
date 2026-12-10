@@ -13,6 +13,7 @@ using CorpusCase = ConformanceCorpus.CorpusCase;
 internal static class AutoCadThreePlanTests
 {
     private const string FullBundle = "bundle/v3-full.json";
+    private const string VegetationBundle = "bundle/v3-vegetation.json";
     private const string FeetBundle = "bundle/v3-frames-feet.json";
     private const string ReleaseNotes = "autocad/docs/release-notes-1.2.0.md";
 
@@ -33,6 +34,7 @@ internal static class AutoCadThreePlanTests
         TestRun run = new();
 
         RunCorpusCases(run);
+        RunMinorShapeCases(run);
         RunFrameCases(run);
         RunAerialCases(run);
         RunSurfaceCases(run);
@@ -126,6 +128,54 @@ internal static class AutoCadThreePlanTests
             BundleManifest? two = BundleReader.Read(["Metadata/manifest.json"], _ => TwoManifest(CompleteBlock));
             run.False(AutoCadThreeView.IsThree(two), "Metadata/manifest.json is 2.x");
         });
+    }
+
+    private static void RunMinorShapeCases(TestRun run)
+    {
+        run.Case("a 3.2.0 bundle with the mapped vegetation pair and layer_counts is planned as the 3.0 bundle is", () =>
+        {
+            Dictionary<string, string> files = ThreePlanTests.Load(VegetationBundle);
+            BundleManifest manifest = ThreePlanTests.Read(files);
+
+            run.True(manifest.IsValid, $"accepted (rejected with: {manifest.Error})");
+            run.Equal(manifest.Version, "3.2.0", "the version, verbatim");
+            foreach (AutoCadImportPlan plan in new[] { Civil(files, DrawingZone.None), Plan(files) })
+            {
+                run.False(plan.IsRefused, $"planned ({plan.Refusal})");
+                run.False(
+                    plan.Part(AutoCadPart.Records).Files.Any(file => file.Path.StartsWith("Basemap/Vegetation", StringComparison.Ordinal)),
+                    "the vegetation pair is no record layer");
+            }
+        });
+
+        run.Case("a 3.1.0 elevation source raster and fill fields change nothing the plan places", () =>
+        {
+            Dictionary<string, string> plain = ThreePlanTests.Load(VegetationBundle);
+            Dictionary<string, string> filled = ThreePlanTests.Load(VegetationBundle, WithSourceAndFill);
+            filled["Elevation/Source.tif"] = "source";
+
+            run.True(ThreePlanTests.Read(filled).IsValid, "accepted");
+            foreach (AutoCadPart kind in EveryPart)
+            {
+                run.Equal(Civil(filled, DrawingZone.None).Part(kind).Place, Civil(plain, DrawingZone.None).Part(kind).Place, $"{kind} is placed as without them");
+                run.Equal(Civil(filled, DrawingZone.None).Part(kind).Path, Civil(plain, DrawingZone.None).Part(kind).Path, $"{kind} reads the same file");
+            }
+        });
+    }
+
+    private static void WithSourceAndFill(JsonObject manifest)
+    {
+        JsonObject catalog = manifest["catalog"]!.AsObject();
+        JsonObject elevation = catalog["Elevation/Elevation.tif"]!.AsObject();
+        elevation["fine_coverage_fraction"] = 0.82;
+        elevation["land_fill_fraction"] = 0.15;
+        elevation["water_fill_fraction"] = 0.03;
+        elevation["water_fill_level_m"] = 12.5;
+
+        JsonObject source = elevation.DeepClone().AsObject();
+        source["sha256"] = new string('b', 64);
+        source["raster"]!.AsObject()["bands"] = new JsonArray("source");
+        catalog["Elevation/Source.tif"] = source;
     }
 
     private static void RunFrameCases(TestRun run)

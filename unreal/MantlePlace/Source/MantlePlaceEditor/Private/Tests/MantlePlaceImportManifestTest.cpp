@@ -5,9 +5,11 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "MantlePlaceDrapeAlignmentLogic.h"
+#include "MantlePlaceBundleReaderLogic.h"
 #include "MantlePlaceImportManifest.h"
 #include "MantlePlaceIntegrityLogic.h"
 #include "MantlePlaceLandscapeWeightsLogic.h"
+#include "MantlePlaceManifestThreeLogic.h"
 #include "MantlePlaceRoadSplinesLogic.h"
 #include "MantlePlaceTreePointsLogic.h"
 #include "MantlePlaceVaultTypes.h"
@@ -1290,6 +1292,80 @@ bool FMantlePlaceConformanceReaderSelfTest::RunTest(const FString& Parameters)
 		TestTrue(FString::Printf(TEXT("%s failure states a reason and yields no cases"), Broken),
 			BrokenCases.Num() == 0 && !BrokenError.IsEmpty());
 	}
+
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FMantlePlaceImportManifestThreeMinorShapeTest,
+	"MantlePlace.Import.ManifestThreeMinorShape",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FMantlePlaceImportManifestThreeMinorShapeTest::RunTest(const FString& Parameters)
+{
+	const FString Text = TEXT(R"JSON({
+  "version": "3.2.0",
+  "order": {"id": "order-320", "aoi": {"west": -1, "south": 2, "east": 3, "north": 4}, "unit_system": "metric"},
+  "level": "Med",
+  "frames": {
+    "georeferenced": {"horizontal_crs": {"code": "EPSG:32614"}, "vertical_crs": {"code": "EPSG:3855"}, "geoid_model": null,
+                      "horizontal_unit": {"name": "metre", "to_metres": 1},
+                      "vertical_unit": {"name": "metre", "to_metres": 1},
+                      "axis_order": "east-north", "grid_rotation_deg": 0.0},
+    "local": {"origin": {"longitude": -97.7, "latitude": 30.3, "ellipsoidal_height_m": 70.0, "height_m": 100.0,
+                         "projected": {"crs": {"code": "EPSG:32614"}, "x": 500000.0, "y": 4000000.0, "unit": {"name": "metre", "to_metres": 1}}},
+              "vertical_crs": {"code": "EPSG:3855"}, "geoid_model": null, "unit": {"name": "metre", "to_metres": 1},
+              "axes": {"x": "east", "y": "north", "z": "up"}, "grid_rotation_deg": 0.0}
+  },
+  "catalog": {
+    "Elevation/Elevation.png": {"family": "host-ready", "sha256": "aa", "count": {"kind": "pixels", "value": 509545}, "raster": {"width": 1009, "height": 505,
+        "bands": ["height"], "data_type": "UInt16", "scale": 0.01, "offset": -12.5, "unit": "metre", "nodata": null, "frame": "local",
+        "rectangle": [-1008, -500, 1008, 516], "cell_size": [2, 2]}},
+    "Elevation/Elevation.tif": {"family": "georeferenced", "sha256": "e1", "fine_coverage_fraction": 0.82, "land_fill_fraction": 0.15,
+        "water_fill_fraction": 0.03, "water_fill_level_m": 12.5},
+    "Elevation/Source.tif": {"family": "georeferenced", "sha256": "s1", "raster": {"width": 1009, "height": 505, "bands": ["source"],
+        "data_type": "UInt8", "nodata": 0, "frame": "georeferenced"}},
+    "Basemap/Vegetation.gpkg": {"family": "georeferenced", "sha256": "vv", "count": {"kind": "features", "value": 340},
+        "layer_counts": {"trees": 120, "shrubs": 40, "rows": 60, "hedges": 50, "areas": 70}},
+    "Basemap/Vegetation.dxf": {"family": "georeferenced", "sha256": "vd", "count": {"kind": "features", "value": 340},
+        "layer_counts": {"trees": 120, "shrubs": 40, "rows": 60, "hedges": 50, "areas": 70}}
+  },
+  "not_held": []
+})JSON");
+
+	const FMantlePlaceBundleRead Read = FMantlePlaceBundleReaderLogic::Read(
+		{ TEXT("Manifest.json"), TEXT("Elevation/Elevation.png"), TEXT("Elevation/Elevation.tif"), TEXT("Elevation/Source.tif"),
+		  TEXT("Basemap/Vegetation.gpkg"), TEXT("Basemap/Vegetation.dxf") },
+		[&Text](const FString& Name, FString& OutText)
+		{
+			OutText = Text;
+			return Name.EndsWith(TEXT("Manifest.json"));
+		});
+
+	TestTrue(TEXT("a 3.2.0 manifest is read"), Read.IsRead());
+	TestEqual(TEXT("its version, verbatim"), Read.Version, FString(TEXT("3.2.0")));
+
+	const FMantlePlaceBundleFile* Source = Read.Files.FindByPredicate(
+		[](const FMantlePlaceBundleFile& F) { return F.Path == TEXT("Elevation/Source.tif"); });
+	TestNotNull(TEXT("Elevation/Source.tif is found by its catalog name"), Source);
+
+	const FMantlePlaceBundleFile* Vegetation = Read.Files.FindByPredicate(
+		[](const FMantlePlaceBundleFile& F) { return F.Path == TEXT("Basemap/Vegetation.dxf"); });
+	if (TestNotNull(TEXT("Basemap/Vegetation.dxf is found by its catalog name"), Vegetation))
+	{
+		TestTrue(TEXT("it states its feature count"), Vegetation->bHasCount && Vegetation->Count == 340);
+	}
+
+	FMantlePlaceVaultManifest M;
+	FString Error;
+	TestTrue(TEXT("the manifest converts, the fill fields and layer_counts ignored"),
+		FMantlePlaceManifestThreeLogic::ToVaultManifest(Read, Text, M, Error));
+	TestTrue(TEXT("valid"), M.bValid);
+	TestTrue(TEXT("the mapped vegetation is found"), M.Vegetation.bPresent);
+	TestEqual(TEXT("at its archive entry"), M.Vegetation.Path, FString(TEXT("Basemap/Vegetation.gpkg")));
+	TestEqual(TEXT("with its digest"), M.Vegetation.Sha256, FString(TEXT("vv")));
+	TestTrue(TEXT("the landscape is still fed by the host-ready heightmap"), M.Heightmap.bPresent);
+	TestEqual(TEXT("not by the source raster"), M.Heightmap.Path, FString(TEXT("Elevation/Elevation.png")));
 
 	return true;
 }
