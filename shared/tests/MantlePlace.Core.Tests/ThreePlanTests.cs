@@ -630,6 +630,17 @@ internal static class ThreePlanTests
     internal static JsonObject Manifest(Dictionary<string, string> files) =>
         JsonNode.Parse(files["Manifest.json"])!.AsObject();
 
+    internal static void WithoutSourceAndFill(JsonObject manifest)
+    {
+        JsonObject catalog = manifest["catalog"]!.AsObject();
+        catalog.Remove("Elevation/Source.tif");
+        JsonObject elevation = catalog["Elevation/Elevation.tif"]!.AsObject();
+        foreach (string key in new[] { "fine_coverage_fraction", "land_fill_fraction", "water_fill_fraction", "water_fill_level_m" })
+        {
+            elevation.Remove(key);
+        }
+    }
+
     internal static Dictionary<string, string> Load(string bundleFile, Action<JsonObject>? edit = null)
     {
         string root = ConformanceCorpus.FindCorpusDirectory() ?? throw new InvalidOperationException("the corpus is not found");

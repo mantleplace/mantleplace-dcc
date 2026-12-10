@@ -6,6 +6,7 @@ namespace MantlePlace.Core.Tests;
 internal static class ManifestThreeMinorShapeTests
 {
     private const string Bundle = "bundle/v3-vegetation.json";
+    private const string SourceBundle = "bundle/v3-elevation-source.json";
     private const string SourceRaster = "Elevation/Source.tif";
     private const string ElevationRaster = "Elevation/Elevation.tif";
 
@@ -42,13 +43,12 @@ internal static class ManifestThreeMinorShapeTests
 
         run.Case("a 3.1.0 elevation source raster and the four optional fill fields are read without refusal", () =>
         {
-            Dictionary<string, string> files = ThreePlanTests.Load(Bundle, WithSourceAndFill);
-            files[SourceRaster] = "source";
-            BundleManifest manifest = ThreePlanTests.Read(files);
+            BundleManifest manifest = ThreePlanTests.Read(ThreePlanTests.Load(SourceBundle));
             BundleImportPlan plan = ThreePlanTests.Plan(manifest);
-            BundleImportPlan plain = ThreePlanTests.Plan(ThreePlanTests.Read(ThreePlanTests.Load(Bundle)));
+            BundleImportPlan plain = ThreePlanTests.Plan(ThreePlanTests.Read(ThreePlanTests.Load(SourceBundle, ThreePlanTests.WithoutSourceAndFill)));
 
             run.True(manifest.IsValid, $"accepted (rejected with: {manifest.Error})");
+            run.Equal(manifest.Version, "3.1.0", "the version, verbatim");
             run.True(manifest.Contents?.Find(SourceRaster) is not null, "Elevation/Source.tif is found by its catalog name");
             run.True(manifest.Contents?.Find(ElevationRaster) is not null, "Elevation/Elevation.tif is still found");
             run.False(plan.Steps.Any(step => step.EntryName == SourceRaster), "the source raster is not an import step");
@@ -67,29 +67,5 @@ internal static class ManifestThreeMinorShapeTests
         {
             entry!.AsObject().Remove("layer_counts");
         }
-    }
-
-    private static void WithSourceAndFill(JsonObject manifest)
-    {
-        JsonObject catalog = manifest["catalog"]!.AsObject();
-        JsonObject elevation = catalog[ElevationRaster]!.AsObject();
-        elevation["fine_coverage_fraction"] = 0.82;
-        elevation["land_fill_fraction"] = 0.15;
-        elevation["water_fill_fraction"] = 0.03;
-        elevation["water_fill_level_m"] = 12.5;
-
-        JsonObject source = elevation.DeepClone().AsObject();
-        foreach (string key in new[] { "fine_coverage_fraction", "land_fill_fraction", "water_fill_fraction", "water_fill_level_m" })
-        {
-            source.Remove(key);
-        }
-
-        source["subject"] = "Which source each elevation pixel came from";
-        source["sha256"] = new string('b', 64);
-        JsonObject raster = source["raster"]!.AsObject();
-        raster["bands"] = new JsonArray("source");
-        raster["data_type"] = "UInt8";
-        raster["nodata"] = 0;
-        catalog[SourceRaster] = source;
     }
 }
