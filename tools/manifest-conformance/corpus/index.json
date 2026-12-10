@@ -2670,6 +2670,19 @@
       }
     },
     {
+      "id": "bundle.v3ElevationSource",
+      "group": "bundle",
+      "file": "bundle/v3-elevation-source.json",
+      "expect": "accept",
+      "reason": "A 3.1 bundle that lists `Elevation/Source.tif`, the raster of which source each elevation pixel came from, and carries the four optional fill fields on `Elevation/Elevation.tif` (`fine_coverage_fraction`, `land_fill_fraction`, `water_fill_fraction`, `water_fill_level_m`), as the 3.1.0 changelog describes. The 3.0 file table does not carry the source raster, so a validator that knows only that table warns on the name (`tree.file-unknown`) and never refuses.",
+      "expectations": {
+        "warnings": [
+          "tree.file-unknown"
+        ],
+        "hashesVerified": 6
+      }
+    },
+    {
       "id": "bundle.v3Subfolder",
       "group": "bundle",
       "file": "bundle/v3-subfolder.json",
@@ -3008,6 +3021,13 @@
       "file": "reader/v3-vegetation.json",
       "expect": "accept",
       "reason": "What a reader finds in a 3.2 bundle that lists the mapped-vegetation pair: `Basemap/Vegetation.gpkg` and `.dxf` are georeferenced files in the order's frame, found by their catalog names with the count the catalog states (format.md §6)."
+    },
+    {
+      "id": "reader.v3ElevationSource",
+      "group": "reader",
+      "file": "reader/v3-elevation-source.json",
+      "expect": "accept",
+      "reason": "What a reader finds in a 3.1 bundle that lists `Elevation/Source.tif` and carries the four optional fill fields on `Elevation/Elevation.tif`: the source raster is a georeferenced file in the order's frame, found by its catalog name with the count the catalog states, and the fill fields refuse nothing (changelog, 3.1.0)."
     },
     {
       "id": "reader.v3CatalogFileMissing",

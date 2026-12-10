@@ -13,6 +13,8 @@ using CorpusCase = ConformanceCorpus.CorpusCase;
 internal static class AutoCadThreePlanTests
 {
     private const string FullBundle = "bundle/v3-full.json";
+    private const string VegetationBundle = "bundle/v3-vegetation.json";
+    private const string SourceBundle = "bundle/v3-elevation-source.json";
     private const string FeetBundle = "bundle/v3-frames-feet.json";
     private const string ReleaseNotes = "autocad/docs/release-notes-1.2.0.md";
 
@@ -33,6 +35,7 @@ internal static class AutoCadThreePlanTests
         TestRun run = new();
 
         RunCorpusCases(run);
+        RunMinorShapeCases(run);
         RunFrameCases(run);
         RunAerialCases(run);
         RunSurfaceCases(run);
@@ -126,6 +129,53 @@ internal static class AutoCadThreePlanTests
             BundleManifest? two = BundleReader.Read(["Metadata/manifest.json"], _ => TwoManifest(CompleteBlock));
             run.False(AutoCadThreeView.IsThree(two), "Metadata/manifest.json is 2.x");
         });
+    }
+
+    private static void RunMinorShapeCases(TestRun run)
+    {
+        run.Case("a 3.2.0 bundle with the mapped vegetation pair and layer_counts is planned as the 3.0 bundle is", () =>
+        {
+            Dictionary<string, string> files = ThreePlanTests.Load(VegetationBundle);
+            Dictionary<string, string> threeZero = ThreePlanTests.Load(VegetationBundle, AsThreeZero);
+            BundleManifest manifest = ThreePlanTests.Read(files);
+
+            run.True(manifest.IsValid, $"accepted (rejected with: {manifest.Error})");
+            run.Equal(manifest.Version, "3.2.0", "the version, verbatim");
+            run.Equal(ThreePlanTests.Read(threeZero).Version, "3.0.0", "the comparison bundle is a 3.0.0 one");
+            ComparePlans(run, Civil(files, DrawingZone.None), Civil(threeZero, DrawingZone.None), "Civil 3D");
+            ComparePlans(run, Plan(files), Plan(threeZero), "plain AutoCAD");
+        });
+
+        run.Case("a 3.1.0 elevation source raster and fill fields change nothing the plan places", () =>
+        {
+            Dictionary<string, string> filled = ThreePlanTests.Load(SourceBundle);
+            Dictionary<string, string> plain = ThreePlanTests.Load(SourceBundle, ThreePlanTests.WithoutSourceAndFill);
+            BundleManifest manifest = ThreePlanTests.Read(filled);
+
+            run.True(manifest.IsValid, $"accepted (rejected with: {manifest.Error})");
+            run.Equal(manifest.Version, "3.1.0", "the version, verbatim");
+            ComparePlans(run, Civil(filled, DrawingZone.None), Civil(plain, DrawingZone.None), "Civil 3D");
+            ComparePlans(run, Plan(filled), Plan(plain), "plain AutoCAD");
+        });
+    }
+
+    private static void ComparePlans(TestRun run, AutoCadImportPlan actual, AutoCadImportPlan expected, string host)
+    {
+        run.False(actual.IsRefused, $"{host} planned ({actual.Refusal})");
+        run.Equal(actual.IsRefused, expected.IsRefused, $"{host} is refused as the comparison is");
+        foreach (AutoCadPart kind in EveryPart)
+        {
+            run.Equal(actual.Part(kind).Place, expected.Part(kind).Place, $"{host} {kind} is placed as in the comparison plan");
+            run.Equal(actual.Part(kind).Path, expected.Part(kind).Path, $"{host} {kind} reads the same file");
+        }
+    }
+
+    private static void AsThreeZero(JsonObject manifest)
+    {
+        manifest["version"] = "3.0.0";
+        JsonObject catalog = manifest["catalog"]!.AsObject();
+        catalog.Remove("Basemap/Vegetation.gpkg");
+        catalog.Remove("Basemap/Vegetation.dxf");
     }
 
     private static void RunFrameCases(TestRun run)

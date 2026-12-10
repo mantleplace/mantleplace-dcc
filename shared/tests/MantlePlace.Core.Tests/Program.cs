@@ -15,6 +15,7 @@ exitCode |= ManifestConformanceTests.Run();
 exitCode |= ConformanceCorpusSelfTests.Run();
 exitCode |= ManifestReaderTests.Run();
 exitCode |= ManifestMajorTwoTests.Run();
+exitCode |= ManifestThreeMinorShapeTests.Run();
 exitCode |= ReaderConformanceTests.Run();
 exitCode |= BundleReaderTests.Run();
 exitCode |= HostBlockPrecedenceTests.Run();
