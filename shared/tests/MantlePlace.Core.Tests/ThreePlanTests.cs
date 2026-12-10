@@ -135,7 +135,7 @@ internal static class ThreePlanTests
             run.Within(origin?.Northing ?? 0, 214000.25, 1e-9, "and its y, verbatim");
             run.Equal(origin?.LinearUnit ?? LinearUnit.Unspecified, LinearUnit.UsSurveyFoot, "in the unit the origin states");
             run.Equal(origin?.Epsg ?? 0, 2263, "on the georeferenced frame's CRS");
-            run.Within(point?.SurveyPoint?.AngleRadians ?? 0, -1.2 * Math.PI / 180.0, 1e-12, "turned by the stated grid rotation");
+            run.Within(point?.SurveyPoint?.AngleRadians ?? double.NaN, 0.0, 1e-12, "the project angle is zero whatever grid rotation the frames state");
 
             ImportStep? location = Step(plan, ImportStepKind.SetSiteLocation);
             run.Within(location?.SiteLocation?.LatitudeDeg ?? 0, 40.755, 1e-12, "the site location's latitude is the origin's");
