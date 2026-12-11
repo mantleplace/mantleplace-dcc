@@ -22,6 +22,10 @@ history, not contract.
 
 ## Semver era
 
+### 3.3.0 — elevation source ladder (additive minor)
+
+A MINOR under [compatibility](compatibility.md) §2 and the admission rule of [`format.md`](format.md) §3: no file added, removed, moved or renamed. The `Elevation/Elevation.tif` catalog entry's `raster` gains one optional field, `rung_attempts`: a list of `{rung, outcome, reason}` in ladder order, present only when a finer elevation source was tried and not used. `rung` names the source (`1m`, `19` for 1/9 arc-second, `13` for 1/3 arc-second, and so on), `outcome` is one of `shipped`, `not_covered`, `void`, `over_budget`, `transient`, `permanent`, and `reason` is a short technical note. A bundle whose finest source shipped has no `rung_attempts`, and a 3.0 reader ignores the field (compatibility §3). The bundle's README and site brief state in plain words which source shipped and why each finer one was not used.
+
 ### 3.2.0 — mapped vegetation (additive minor)
 
 A MINOR under [compatibility](compatibility.md) §2 and the admission rule of [`format.md`](format.md) §3: one new subject, and no file removed, moved or renamed. `Basemap/Vegetation.gpkg` and `Basemap/Vegetation.dxf` join the tree: the site's mapped trees, shrubs, tree rows, hedges and vegetation areas from OpenStreetMap through Overture, an ODbL database with the role `database`, in the order's CRS, units and vertical datum. Each file has five layers (`trees`, `shrubs`, `rows`, `hedges`, `areas`) and the columns `id`, `class` and, where present, `species`, `genus`, `taxon`, `leaf_type`, `leaf_cycle`, `height_m`, `denotation` and `start_date`. The pair is optional: a bundle with no mapped vegetation holds neither, and a 3.0 reader finds a 3.2 bundle's pair by its catalog name or ignores it (compatibility §3). The served 3.2.0 schema lists the pair, and it adds the catalog entry key `layer_counts`, the feature count of each layer of a file that holds several, present on the pair. The corpus carries the pair in `bundle.v3Vegetation`.
